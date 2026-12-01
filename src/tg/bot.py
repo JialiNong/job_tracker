@@ -1,4 +1,5 @@
 import asyncio
+import math
 import sys
 
 from dotenv import load_dotenv
@@ -28,9 +29,10 @@ ALLOWED_USER_ID = int(os.getenv("TELEGRAM_ALLOWED_USER_ID"))
 
 # /jobs runs this. TRACKER_PIPELINE=postgres (after the cutover) runs the
 # Postgres pipeline instead (docs/pipeline.md); same arguments, same lock.
+USES_POSTGRES_PIPELINE = os.getenv("TRACKER_PIPELINE", "").strip().lower() == "postgres"
 PIPELINE_COMMAND = (
     ["pnpm", "pipeline", "scrape"]
-    if os.getenv("TRACKER_PIPELINE", "").strip().lower() == "postgres"
+    if USES_POSTGRES_PIPELINE
     else ["./scripts/run_jobs.sh"]
 )
 INDEED_DAY_CHOICES = INDEED_CONFIG["fromage_choices"]
@@ -280,6 +282,109 @@ async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+LINKEDIN_USAGE = (
+    "Usage: /linkedin [hours] [pages]\n"
+    "hours → posted within (default 24)\n"
+    "pages → pages per keyword (default from config)\n"
+    "Examples: /linkedin · /linkedin 48 · /linkedin 24 2"
+)
+INDEED_USAGE = (
+    "Usage: /indeed [days] [pages]\n"
+    f"days → one of: {', '.join(str(d) for d in INDEED_DAY_CHOICES)} (default 1)\n"
+    "pages → pages per keyword (default from config)\n"
+    "Examples: /indeed · /indeed 3 · /indeed 1 2"
+)
+
+
+def _parse_positive(raw: str, cast):
+    """cast(raw) when it is finite and > 0, else None."""
+    try:
+        value = cast(raw.strip())
+    except ValueError:
+        return None
+    return value if math.isfinite(value) and value > 0 else None
+
+
+def _parse_single_lane_args(
+    source: str, args: list[str] | None
+) -> tuple[list[str], str, str | None]:
+    """
+    Parse /linkedin [hours] [pages] or /indeed [days] [pages].
+
+    Returns (script_args, window_label, error_message). script_args always
+    starts with --only <source> for pnpm pipeline scrape.
+    """
+    usage = LINKEDIN_USAGE if source == "linkedin" else INDEED_USAGE
+    args = args or []
+    if len(args) > 2:
+        return [], "", usage
+
+    script_args = ["--only", source]
+    if source == "linkedin":
+        window = "last 24h"
+        if args:
+            hours = _parse_positive(args[0], float)
+            if hours is None:
+                return [], "", usage
+            script_args += ["--hours", f"{hours:g}"]
+            window = f"last {hours:g}h"
+    else:
+        window = "last 1 day"
+        if args:
+            days = _parse_positive(args[0], int)
+            if days is None or days not in INDEED_DAY_CHOICES:
+                return [], "", usage
+            script_args += ["--days", str(days)]
+            window = f"last {days} day" + ("" if days == 1 else "s")
+
+    if len(args) == 2:
+        pages = _parse_positive(args[1], int)
+        if pages is None:
+            return [], "", usage
+        script_args += ["--pages", str(pages)]
+        window += f", {pages} page" + ("" if pages == 1 else "s") + "/keyword"
+
+    return script_args, window, None
+
+
+async def _single_lane(
+    update: Update, context: ContextTypes.DEFAULT_TYPE, source: str, name: str
+) -> None:
+    if not is_allowed(update):
+        return
+    if not USES_POSTGRES_PIPELINE:
+        await _reply(
+            update,
+            f"/{source} needs TRACKER_PIPELINE=postgres. Use /jobs on the Mongo pipeline.",
+        )
+        return
+    script_args, window, err = _parse_single_lane_args(source, context.args)
+    if err:
+        await _reply(update, err)
+        return
+    await _start_pipeline(
+        update,
+        context,
+        script=PIPELINE_COMMAND,
+        script_args=script_args,
+        started_text=(
+            f"🚀 Started — {name} only, {window}. You'll get a ping when "
+            "scrape and match finish, then the job cards."
+        ),
+        done_text=f"✅ Done — {name} finished ({window}).",
+    )
+
+
+async def linkedin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/linkedin [hours] [pages] — LinkedIn lane only, then AI matching."""
+    await _single_lane(update, context, "linkedin", "LinkedIn")
+
+
+async def indeed(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/indeed [days] [pages] — Indeed lane only, then AI matching."""
+    await _single_lane(update, context, "indeed", "Indeed")
+
+
 async def indeed_ok(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """
     /indeed_ok — tell a paused Indeed scraper that human verification is done.
@@ -340,6 +445,8 @@ async def _post_init(app: Application) -> None:
             BotCommand("start", "Check bot is online"),
             BotCommand("test", "Check Mac is ready"),
             BotCommand("jobs", "Indeed + LinkedIn + match (/jobs [days] [li_hours] [pages])"),
+            BotCommand("linkedin", "LinkedIn only + match (/linkedin [hours] [pages])"),
+            BotCommand("indeed", "Indeed only + match (/indeed [days] [pages])"),
             BotCommand("indeed_ok", "Resume Indeed after human verification"),
         ]
     )
@@ -358,12 +465,14 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("test", test))
     app.add_handler(CommandHandler("jobs", jobs))
+    app.add_handler(CommandHandler("linkedin", linkedin))
+    app.add_handler(CommandHandler("indeed", indeed))
     app.add_handler(CommandHandler("indeed_ok", indeed_ok))
     app.add_handler(CallbackQueryHandler(indeed_resume_callback, pattern=r"^indeed_resume$"))
     app.add_error_handler(_on_error)
 
     print(f"Telegram bot is running... (cwd={PROJECT_DIR})")
-    print("Commands: /start /test /jobs /indeed_ok")
+    print("Commands: /start /test /jobs /linkedin /indeed /indeed_ok")
 
     # Drop queued commands from the flood so restart does not replay /jobs.
     app.run_polling(drop_pending_updates=True, timeout=20)

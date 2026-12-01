@@ -175,7 +175,7 @@ Daily production ingest runs without the Mac: **GitHub Actions** (API / ATS → 
 | `POST /api/agent/jobs` (`Authorization: Bearer AGENT_API_TOKEN`) | **Daily (scheduled agents).** Already screened: link-only Tracker stubs, no title gates, no matcher (`apps/web/src/server/agent.ts`) |
 | `pnpm pipeline scrape` / `scripts/run_jobs.sh` / Telegram `/jobs` | Indeed + LinkedIn parallel lanes on the Mac; cards written to Postgres |
 | `pnpm --filter @tracker/web dev` | Next.js tracker (http://localhost:3000) |
-| `src/tg/bot.py` | `/start` `/test` `/jobs` `/indeed_ok` (only `/jobs` starts scrapers) |
+| `src/tg/bot.py` | `/start` `/test` `/jobs` `/linkedin` `/indeed` `/indeed_ok` (`/jobs`, `/linkedin`, `/indeed` start scrapers; the single-lane ones pass `--only` to `pnpm pipeline scrape`) |
 | `/timeouts` | Review title-qualified scrape timeouts; add to Tracker as pending |
 
 Schedules live in GitHub Actions and the agents' own schedulers. Do not add a cron / launchd job on the Mac. `./scripts/start_ui.sh` still boots **Flask** — not the live app.

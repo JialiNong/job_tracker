@@ -125,7 +125,8 @@ case "$SUITE" in
     vitest_pkg @tracker/pipeline
     py_scrape \
       test_scrape_job_page_cli test_job_page_generic test_content_wait \
-      test_title_gate test_manual_linkedin_scrape
+      test_title_gate test_manual_linkedin_scrape test_job_description_quality \
+      test_tg_single_lane
     ;;
   ui)
     vitest_web test/format.test.ts test/overview-layout.test.ts

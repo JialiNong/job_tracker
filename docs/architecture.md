@@ -13,7 +13,7 @@ Daily production ingest is **GitHub Actions** (API/ATS → same matcher) plus **
 ```mermaid
 flowchart TB
     subgraph Triggers["Entry points"]
-        T1["Telegram<br/>/jobs [days] [li_hours] [pages] · /indeed_ok"]
+        T1["Telegram<br/>/jobs [days] [li_hours] [pages] · /linkedin · /indeed · /indeed_ok"]
         T2["Shell<br/>scripts/run_jobs.sh"]
         T3["GitHub Actions<br/>daily APIs + ATS"]
         T4["Web UI<br/>./scripts/start_ui.sh"]
@@ -103,6 +103,8 @@ caffeinate -i ./scripts/run_jobs.sh --days 3 --hours 72 --pages 2
 | `/start` | Confirm bot is online |
 | `/test` | Confirm the Mac is connected and ready |
 | `/jobs [days] [linkedin_hours] [pages]` | Run `scripts/run_jobs.sh` in the background; per-source scrape/match pings; “Done” when both lanes finish. `days` ∈ 1/3/7/14 (Indeed), `linkedin_hours` defaults to `days × 24`, `pages` applies to both platforms. Examples: `/jobs`, `/jobs 7`, `/jobs 3 120`, `/jobs 3 72 2` |
+| `/linkedin [hours] [pages]` | LinkedIn lane only (`pnpm pipeline scrape --only linkedin`), then matching and the digest. `hours` defaults to 24. Needs `TRACKER_PIPELINE=postgres`. Examples: `/linkedin`, `/linkedin 48`, `/linkedin 24 2` |
+| `/indeed [days] [pages]` | Indeed lane only (`--only indeed`). `days` ∈ 1/3/7/14, default 1. Needs `TRACKER_PIPELINE=postgres`. Examples: `/indeed`, `/indeed 3`, `/indeed 1 2` |
 | `/indeed_ok` | Resume Indeed after human verification (also: inline **Continue** button) |
 
 **Per-source progress:** each lane sends two short Telegram notes — scrape done (matching started), then matching done with a matcher outcome line (new on Tracker / already stored / below cut-off). Indeed and LinkedIn do not wait for each other to start matching.
@@ -420,7 +422,7 @@ job_scraper/
 │   │   └── routes/              # Blueprints, no URL prefix: pages, jobs, unmatched,
 │   │                            #   timeouts, stats, log_job, ai_tasks
 │   └── tg/                      # Telegram — package is not named `telegram` (would shadow python-telegram-bot)
-│       ├── bot.py               # Bot: commands in (/jobs, /indeed_ok)
+│       ├── bot.py               # Bot: commands in (/jobs, /linkedin, /indeed, /indeed_ok)
 │       ├── client.py            # Push out: sync Bot API sendMessage helper
 │       └── digest.py            # Today's match cards → Telegram (after run_jobs.sh / run_sources.py)
 └── scripts/
