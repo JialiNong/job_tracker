@@ -336,7 +336,7 @@ class TrackerCardE2E(E2ECase):
         card.locator(".info-input[data-field='title']").fill("Senior Backend Engineer")
         card.locator(".info-input[data-field='company']").fill("Acme Labs")
         card.locator(".info-input[data-field='location']").fill("Leipzig, Germany")
-        card.locator(".info-save-btn").click()
+        card.locator(".info-save-btn:not(.jd-save-btn)").click()
         wait_for(lambda: self.job(PENDING_ID)["title"] == "Senior Backend Engineer", "title saved")
         job = self.job(PENDING_ID)
         self.assertEqual(job["company"], "Acme Labs")

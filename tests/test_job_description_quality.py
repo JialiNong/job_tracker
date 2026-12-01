@@ -19,8 +19,10 @@ from core.language import is_non_english_job_detail  # noqa: E402
 from scrapers.linkedin_scraper import (  # noqa: E402
     expand_linkedin_see_more,
     extract_linkedin_applicants,
+    LINKEDIN_ABOUT_THE_JOB_XPATH,
     extract_linkedin_description,
     linkedin_description_selectors,
+    linkedin_job_panel_selector,
     parse_linkedin_applicants,
 )
 
@@ -173,7 +175,7 @@ class LinkedInExtractTests(unittest.TestCase):
         self.assertIn(".show-more-less-html__markup", sels)
         self.assertIn(".description__text", sels)
 
-    @patch("scrapers.linkedin_scraper.pause")
+    @patch("scrapers.linkedin_description.pause")
     def test_extract_uses_about_the_job_not_lazy_column(self, _pause):
         about = FakeLocator(count=1, text=FULL_JD)
         lazy = FakeLocator(
@@ -194,7 +196,7 @@ class LinkedInExtractTests(unittest.TestCase):
         self.assertIn("TypeScript and React", text)
         self.assertNotIn("Similar jobs", text)
 
-    @patch("scrapers.linkedin_scraper.pause")
+    @patch("scrapers.linkedin_description.pause")
     def test_see_more_inside_about_the_job_is_clicked(self, _pause):
         see_more = FakeLocator(count=1, visible=True)
         about = FakeLocator(
@@ -208,7 +210,7 @@ class LinkedInExtractTests(unittest.TestCase):
         self.assertTrue(expand_linkedin_see_more(page, "4478768694"))
         self.assertTrue(see_more.clicked)
 
-    @patch("scrapers.linkedin_scraper.pause")
+    @patch("scrapers.linkedin_description.pause")
     def test_trims_similar_jobs_suffix(self, _pause):
         about = FakeLocator(
             count=1,
@@ -220,6 +222,63 @@ class LinkedInExtractTests(unittest.TestCase):
         text = extract_linkedin_description(page, "4478768694")
         self.assertIn("German is a plus", text)
         self.assertNotIn("Acme Engineer", text)
+
+
+    def test_selectors_include_heading_anchored_sdui_box(self):
+        sels = linkedin_description_selectors("4494814887")
+        self.assertIn(LINKEDIN_ABOUT_THE_JOB_XPATH, sels)
+        self.assertIn("expandable-text-box", LINKEDIN_ABOUT_THE_JOB_XPATH)
+        self.assertIn("About the job", LINKEDIN_ABOUT_THE_JOB_XPATH)
+        # Job-specific legacy keys still win when LinkedIn serves them.
+        self.assertLess(
+            sels.index('[componentkey="JobDetails_AboutTheJob_4494814887"]'),
+            sels.index(LINKEDIN_ABOUT_THE_JOB_XPATH),
+        )
+
+    @patch("scrapers.linkedin_description.pause")
+    def test_extract_uuid_layout_strips_expand_label(self, _pause):
+        box = FakeLocator(count=1, text=FULL_JD + "\n\n… more")
+        page = FakePage(
+            {
+                LINKEDIN_ABOUT_THE_JOB_XPATH: box,
+                linkedin_job_panel_selector("4494814887"): FakeLocator(count=1),
+            }
+        )
+        text = extract_linkedin_description(page, "4494814887")
+        self.assertTrue(text.endswith("clinicians."), text[-40:])
+        self.assertNotIn("more", text[-10:])
+
+    @patch("scrapers.linkedin_description.pause")
+    def test_extract_skips_heading_box_until_panel_shows_job(self, _pause):
+        stale = FakeLocator(count=1, text="Previous card JD " * 20)
+        page = FakePage({LINKEDIN_ABOUT_THE_JOB_XPATH: stale})
+        self.assertEqual(extract_linkedin_description(page, "4494814887"), "")
+
+    def test_xpath_picks_about_the_job_box_not_about_the_company(self):
+        from lxml import html as lxml_html
+
+        dom = lxml_html.fromstring(
+            "<div>"
+            "<div><div><h2>About the job</h2></div>"
+            "<div><span data-testid='expandable-text-box'>JD body</span></div></div>"
+            "<div componentkey='JobDetails_AboutTheCompany_1'><h2>About the company</h2>"
+            "<span data-testid='expandable-text-box'>Company blurb</span></div>"
+            "</div>"
+        )
+        xpath = LINKEDIN_ABOUT_THE_JOB_XPATH[len("xpath="):]
+        self.assertEqual([e.text for e in dom.xpath(xpath)], ["JD body"])
+
+        german = lxml_html.fromstring(
+            "<div><h2>Info zum Job</h2>"
+            "<span data-testid='expandable-text-box'>Stellenbeschreibung</span></div>"
+        )
+        self.assertEqual([e.text for e in german.xpath(xpath)], ["Stellenbeschreibung"])
+
+    def test_job_panel_selector_matches_per_job_keys(self):
+        self.assertEqual(
+            linkedin_job_panel_selector("42"),
+            '[componentkey^="JobDetails"][componentkey$="_42"]',
+        )
 
 
 class LinkedInApplicantsTests(unittest.TestCase):
