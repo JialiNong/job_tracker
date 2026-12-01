@@ -2,13 +2,14 @@
  * The local browser pipeline on Postgres (replaces scripts/run_jobs.sh after
  * the cutover; that script stays as it is for the Mongo stack).
  *
- *   pnpm pipeline scrape [--days 1|3|7|14] [--hours N] [--pages N]
+ *   pnpm pipeline scrape [--days 1|3|7|14] [--hours N] [--pages N] [--only indeed|linkedin]
  *
  * 1. One run at a time: logs/pipeline.pid, the same lock run_jobs.sh takes,
  *    so the two pipelines never start a second debug Chrome.
  * 2. Debug Chrome on CDP_PORT (reused if already open).
  * 3. Indeed and LinkedIn lanes in parallel: the Python scrapers (code
  *    unchanged) with TRACKER_STORE=postgres, then AI matching per source.
+ *    --only runs a single lane (Telegram /indeed and /linkedin).
  * 4. Telegram digest of this run's new matches, macOS notification.
  */
 import { spawn } from "node:child_process";
@@ -25,6 +26,7 @@ import { config } from "../config.js";
 import { pushMatchDigest } from "../digest.js";
 import { loadMatchingDocs } from "../docs.js";
 import { formatMatchOutcomeLine, matchNewJobs, mergeMatchSummaries, type MatchSummary } from "../match.js";
+import { countEmptyJds, emptyJdAlert } from "../scraper-stats.js";
 import { sendTelegramMessage } from "../telegram.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -41,7 +43,16 @@ const log = (line: string) => {
 };
 
 // ── Arguments (same checks as run_jobs.sh) ──────────────────────────────
-const { values } = parseArgs({ options: { days: { type: "string" }, hours: { type: "string" }, pages: { type: "string" } } });
+const { values } = parseArgs({
+  options: { days: { type: "string" }, hours: { type: "string" }, pages: { type: "string" }, only: { type: "string" } },
+});
+const LANE_SOURCES = ["indeed", "linkedin"] as const;
+type LaneSource = (typeof LANE_SOURCES)[number];
+if (values.only !== undefined && !(LANE_SOURCES as readonly string[]).includes(values.only)) {
+  log(`Invalid --only value: ${values.only} (need indeed or linkedin)`);
+  process.exit(1);
+}
+const runs = (source: LaneSource) => values.only === undefined || values.only === source;
 if (values.days && !["1", "3", "7", "14"].includes(values.days)) {
   log(`Invalid --days value: ${values.days} (Indeed only offers 1, 3, 7 or 14)`);
   process.exit(1);
@@ -103,7 +114,11 @@ const fileStamp = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Berlin"
 const runId = `run_${fileStamp}_${process.pid}`;
 const pages = values.pages ?? String(config.FULL_MAX_PAGES);
 log(`Run id: ${runId}`);
-log(`Step 1/2: Full lanes — ${pages} pages/keyword, Indeed ${config.INDEED_JOBS_PER_PAGE}/page (${values.days ?? 1}d), LinkedIn ${config.LINKEDIN_JOBS_PER_PAGE}/page (${hours ?? 24}h)`);
+const laneLabels = [
+  ...(runs("indeed") ? [`Indeed ${config.INDEED_JOBS_PER_PAGE}/page (${values.days ?? 1}d)`] : []),
+  ...(runs("linkedin") ? [`LinkedIn ${config.LINKEDIN_JOBS_PER_PAGE}/page (${hours ?? 24}h)`] : []),
+];
+log(`Step 1/2: ${values.only ? "Single lane" : "Full lanes"} — ${pages} pages/keyword, ${laneLabels.join(", ")}`);
 
 const apiKey = (process.env.OPENAI_API_KEY ?? "").trim();
 const { cv, rules } = await loadMatchingDocs();
@@ -126,13 +141,24 @@ function scrape(source: string, args: string[]): Promise<number> {
   });
 }
 
-interface LaneResult { scrapeOk: boolean; matchOk: boolean; match: MatchSummary | null }
+interface LaneResult { skipped?: boolean; scrapeOk: boolean; matchOk: boolean; match: MatchSummary | null }
+const SKIPPED_LANE: LaneResult = { skipped: true, scrapeOk: true, matchOk: true, match: null };
 
 async function lane(name: string, source: string, args: string[]): Promise<LaneResult> {
   const code = await scrape(source, args);
   const scrapeOk = code === 0;
   log(scrapeOk ? `✅ ${name} scrape completed` : `⚠️  WARNING: ${name} scrape failed (exit ${code})`);
   await sendTelegramMessage(scrapeOk ? `🔍 ${name} scrape done — matching started.` : `⚠️ ${name} scrape failed (exit ${code}) — matching saved jobs anyway.`, { log: () => {} });
+  try {
+    const emptyCount = await countEmptyJds(prisma, runId, source);
+    const alert = emptyJdAlert(name, emptyCount);
+    if (alert) {
+      log(alert);
+      await sendTelegramMessage(alert, { log: () => {} });
+    }
+  } catch (err) {
+    log(`⚠️  WARNING: ${name} empty-JD count failed (${(err as Error).message})`);
+  }
   if (!client || !cv || !rules) {
     log(`⚠️  ${name} matching skipped: OPENAI_API_KEY, docs/user_profile.md or docs/matching_rules.md missing`);
     return { scrapeOk, matchOk: false, match: null };
@@ -161,19 +187,22 @@ async function lane(name: string, source: string, args: string[]): Promise<LaneR
 
 const indeedArgs = [...(values.days ? ["--days", values.days] : []), "--max-pages", pages, "--max-jobs", String(config.INDEED_JOBS_PER_PAGE)];
 const linkedinArgs = [...(hours ? ["--hours", hours] : []), "--max-pages", pages, "--max-jobs", String(config.LINKEDIN_JOBS_PER_PAGE)];
-log("  Indeed lane and LinkedIn lane running...");
-const [indeed, linkedin] = await Promise.all([lane("Indeed", "indeed", indeedArgs), lane("LinkedIn", "linkedin", linkedinArgs)]);
+log(values.only ? `  ${values.only === "indeed" ? "Indeed" : "LinkedIn"} lane running (--only ${values.only})...` : "  Indeed lane and LinkedIn lane running...");
+const [indeed, linkedin] = await Promise.all([
+  runs("indeed") ? lane("Indeed", "indeed", indeedArgs) : SKIPPED_LANE,
+  runs("linkedin") ? lane("LinkedIn", "linkedin", linkedinArgs) : SKIPPED_LANE,
+]);
 
 if (chrome) {
   log("Closing Chrome...");
   chrome.kill();
 }
-const mark = (ok: boolean) => (ok ? "✅" : "❌");
+const mark = (lane: LaneResult, ok: boolean) => (lane.skipped ? "⏭️  skipped" : ok ? "✅" : "❌");
 log("=== Pipeline Completed ===");
-log(`Indeed scrape:   ${mark(indeed.scrapeOk)}`);
-log(`LinkedIn scrape: ${mark(linkedin.scrapeOk)}`);
-log(`Indeed match:    ${mark(indeed.matchOk)}`);
-log(`LinkedIn match:  ${mark(linkedin.matchOk)}`);
+log(`Indeed scrape:   ${mark(indeed, indeed.scrapeOk)}`);
+log(`LinkedIn scrape: ${mark(linkedin, linkedin.scrapeOk)}`);
+log(`Indeed match:    ${mark(indeed, indeed.matchOk)}`);
+log(`LinkedIn match:  ${mark(linkedin, linkedin.matchOk)}`);
 
 const matchSummary = mergeMatchSummaries([indeed.match, linkedin.match].filter((m): m is MatchSummary => m != null));
 const cardIds = matchSummary.matchedCardIds;

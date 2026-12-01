@@ -9,7 +9,7 @@ call switch to Postgres.
 
 | Command | Replaces | What it does |
 |---|---|---|
-| `pnpm pipeline scrape [--days 1\|3\|7\|14] [--hours N] [--pages N]` | `scripts/run_jobs.sh` | Debug Chrome, Indeed + LinkedIn lanes in parallel (Python scrapers with `TRACKER_STORE=postgres`), AI matching per source, Telegram digest |
+| `pnpm pipeline scrape [--days 1\|3\|7\|14] [--hours N] [--pages N] [--only indeed\|linkedin]` | `scripts/run_jobs.sh` | Debug Chrome, Indeed + LinkedIn lanes in parallel (Python scrapers with `TRACKER_STORE=postgres`), AI matching per source, Telegram digest. `--only` runs one lane (Telegram `/indeed`, `/linkedin`; Postgres only) |
 | `pnpm pipeline sources [--sources a,b] [--days N] [--dry-run] [--no-match] [--no-telegram]` | `src/sources/run_sources.py` | Arbeitnow, Bundesagentur, company ATS boards (Adzuna opt-in): filters, save, AI matching, Telegram digest |
 | `pnpm pipeline match [--source s] [--limit N] [--threshold 7.0]` | `src/matching/ai_matcher.py` | AI matching for postings never analysed |
 

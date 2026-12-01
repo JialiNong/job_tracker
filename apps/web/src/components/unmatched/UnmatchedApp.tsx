@@ -31,7 +31,7 @@ const GATES: [string, string][] = [
   ["all", "All gates"], ["german", "German required"], ["non_english", "Not English"],
   ["stack", "Non-JS backend required"], ["not_web_dev", "Not web development"], ["leadership", "Leadership role"],
   ["backend_heavy", "Backend-heavy"], ["too_many_years", "Too many years"], ["contract_or_location", "Contract / location"],
-  ["incomplete_desc", "Unusable JD"], ["scored", "Scored below threshold"], ["ai_ml", "AI/ML reject (old runs)"],
+  ["empty_desc", "No JD"], ["incomplete_desc", "Unusable JD"], ["blocked_company", "Blocked company"], ["scored", "Scored below threshold"], ["ai_ml", "AI/ML reject (old runs)"],
 ];
 const TIMES: [string, string][] = [
   ["all", "All Time"], ["today", "Today"], ["3", "Last 3 Days"], ["7", "Last 7 Days"], ["30", "Last 30 Days"], ["custom", "Custom Time"],
