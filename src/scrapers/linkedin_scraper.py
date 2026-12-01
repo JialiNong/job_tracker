@@ -31,9 +31,16 @@ from core.jd_quality import (
     is_complete_job_description,
 )
 from core.language import is_non_english_job_detail
-from core.text import strip_html
 from core.title_gate import should_skip_title_before_click
 from scrapers.cli import parse_args
+from scrapers.linkedin_description import (  # noqa: F401 — re-exported for job_page / tests
+    LINKEDIN_ABOUT_THE_JOB_XPATH,
+    _trim_linkedin_sidebar,
+    expand_linkedin_see_more,
+    extract_linkedin_description,
+    linkedin_description_selectors,
+    linkedin_job_panel_selector,
+)
 
 # LinkedIn configuration
 BASE_URL = LINKEDIN_CONFIG["base_url"]
@@ -75,23 +82,6 @@ _LINKEDIN_DETAIL_WAIT = (
     " [id*='JobDetails_AboutTheJob']"
 )
 
-
-_LINKEDIN_SEE_MORE = (
-    'button:has-text("See more")',
-    'button:has-text("Show more")',
-    'button:has-text("Mehr anzeigen")',
-    "button.show-more-less-html__button",
-    'button[aria-label*="see more" i]',
-    'button[aria-label*="Show more" i]',
-    'button[aria-label*="Mehr anzeigen" i]',
-    'button[aria-expanded="false"]',
-)
-
-_SIMILAR_JOBS_SPLIT = re.compile(
-    r"(?:^|\n)\s*(?:Similar jobs|People also viewed|"
-    r"Mehr ähnliche Jobs|Ähnliche Jobs)\s*(?:\n|$)",
-    re.I,
-)
 
 # LinkedIn applicant-count phrases (classic top-card and SDUI). First match wins.
 _APPLICANTS_PATTERNS = (
@@ -142,108 +132,6 @@ def extract_linkedin_applicants(page, fallback: str = "") -> str:
         if parsed:
             return parsed
     return parse_linkedin_applicants(fallback)
-
-
-def linkedin_description_selectors(job_id: str = "") -> list:
-    """About-the-job selectors only — never the whole details column."""
-    selectors = []
-    if job_id:
-        selectors.extend(
-            [
-                f'[componentkey="JobDetails_AboutTheJob_{job_id}"]',
-                f"#JobDetails_AboutTheJob_jobs_{job_id}",
-                f'[id="JobDetails_AboutTheJob_jobs_{job_id}"]',
-            ]
-        )
-    selectors.extend(
-        [
-            '[componentkey*="JobDetails_AboutTheJob"]',
-            "[id*='JobDetails_AboutTheJob']",
-            ".jobs-description-content__text",
-            ".jobs-description__content",
-            ".jobs-box__html-content",
-            "#job-details",
-            # Public / logged-out /jobs/view pages
-            ".show-more-less-html",
-            ".show-more-less-html__markup",
-            ".description__text",
-            "section.description",
-        ]
-    )
-    return selectors
-
-
-def _trim_linkedin_sidebar(text: str) -> str:
-    """Drop similar-jobs / people-also-viewed blocks after the posting."""
-    if not text:
-        return ""
-    return _SIMILAR_JOBS_SPLIT.split(text, maxsplit=1)[0].strip()
-
-
-def _locator_description_text(loc) -> str:
-    text = (safe_text(loc, timeout=5000) or "").strip()
-    if text:
-        return _trim_linkedin_sidebar(text)
-    try:
-        html = loc.inner_html(timeout=5000) or ""
-    except Exception:
-        html = ""
-    return _trim_linkedin_sidebar(strip_html(html).strip())
-
-
-def expand_linkedin_see_more(page, job_id: str = "") -> bool:
-    """
-    Expand a collapsed About-the-job 'See more' / 'Mehr anzeigen' control.
-
-    Scoped to the posting body so similar-job cards are not clicked.
-    """
-    roots = linkedin_description_selectors(job_id)
-    roots.append(
-        '[data-sdui-screen="com.linkedin.sdui.flagshipnav.jobs.SemanticJobDetails"]'
-    )
-    for root_sel in roots:
-        try:
-            root = page.locator(root_sel).first
-            if root.count() == 0:
-                continue
-            for btn_sel in _LINKEDIN_SEE_MORE:
-                try:
-                    btn = root.locator(btn_sel).first
-                    if btn.count() == 0:
-                        continue
-                    if hasattr(btn, "is_visible") and not btn.is_visible():
-                        continue
-                    btn.click(timeout=2000)
-                    pause(0.3, 0.6)
-                    return True
-                except Exception:
-                    continue
-        except Exception:
-            continue
-    return False
-
-
-def extract_linkedin_description(page, job_id: str = "") -> str:
-    """
-    Pull JD text from the LinkedIn About-the-job region.
-
-    Prefers JobDetails_AboutTheJob_{id} (and classic jobs-box fallbacks).
-    Expands See more first. Does not return the whole SemanticJobDetails
-    lazy-column (top-card chrome + truncated teaser + similar jobs).
-    """
-    expand_linkedin_see_more(page, job_id)
-
-    for sel in linkedin_description_selectors(job_id):
-        try:
-            loc = page.locator(sel).first
-            if loc.count() == 0:
-                continue
-            text = _locator_description_text(loc)
-            if text:
-                return text
-        except Exception:
-            continue
-    return ""
 
 
 def extract_job_id_from_url(url):
@@ -522,7 +410,7 @@ def scrape_sdui_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
             increment_scraper_stat("title_passed_clicked")
             job.click()
             page.wait_for_selector(
-                f'[componentkey="JobDetails_AboutTheJob_{job_id}"], {_LINKEDIN_DETAIL_WAIT}',
+                f"{linkedin_job_panel_selector(job_id)}, {_LINKEDIN_DETAIL_WAIT}",
                 timeout=15000,
             )
             pause(1.0, 2.0)
