@@ -17,7 +17,11 @@
  },
  {
   "name": "stats-flow",
-  "path": "/api/stats/flow"
+  "path": "/api/stats/flow",
+  "drop_keys": [
+   "sankey"
+  ],
+  "drop_keys_why": "The round-grouped Sankey (Interview → furthest round → outcome) is TypeScript-only; Flask still returns the old per-sink shape. Weekly counts stay compared."
  },
  {
   "name": "stats-stacks",
@@ -246,7 +250,11 @@
   "after": [
    "/api/jobs/{matched_jobs:10}",
    "/api/stats/flow"
-  ]
+  ],
+  "drop_keys": [
+   "sankey"
+  ],
+  "drop_keys_why": "The round-grouped Sankey (Interview → furthest round → outcome) is TypeScript-only; Flask still returns the old per-sink shape. Weekly counts stay compared."
  },
  {
   "name": "write-notes",

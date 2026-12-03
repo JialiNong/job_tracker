@@ -77,7 +77,7 @@ export function SankeyBoard({ sankey }: { sankey: SankeyData | undefined }) {
             <path
               key={`${l.source}>${l.target}`} d={l.path} tabIndex={0} role="button"
               className={`flow-ribbon flow-tone-${l.tone}${linkOn(l.source, l.target) ? " is-on" : ""}`}
-              aria-label={`${l.value} from ${l.source} to ${l.target}`}
+              aria-label={`${l.value} from ${layout.byId.get(l.source)?.label ?? l.source} to ${layout.byId.get(l.target)?.full ?? layout.byId.get(l.target)?.label ?? l.target}`}
               onMouseEnter={() => { if (!touch) hover(p); }} onFocus={() => hover(p)}
               onClick={(e) => { e.stopPropagation(); click(p); }}
             />
@@ -86,19 +86,20 @@ export function SankeyBoard({ sankey }: { sankey: SankeyData | undefined }) {
         {layout.nodes.map((n) => {
           const p: FlowPick = { kind: "node", id: n.id };
           const left = n.column === 0 || n.id === "interview";
+          const name = n.short && layout.gapX < 80 ? n.short : n.label;
           const tx = left ? n.x - 8 : n.x + n.w + 8;
           const ty = n.y + n.h / 2;
           const stacked = n.h >= 22; // room for the count on its own line
           return (
             <g
               key={n.id} className={`flow-node flow-hit${isOn(n.id) ? " is-on" : ""}`} data-node={n.id}
-              tabIndex={0} role="button" aria-label={`${n.label} ${n.value}`}
+              tabIndex={0} role="button" aria-label={`${n.full ?? n.label} ${n.value}`}
               onMouseEnter={() => { if (!touch) hover(p); }} onFocus={() => hover(p)}
               onClick={(e) => { e.stopPropagation(); click(p); }}
             >
               <rect className={`flow-node-rect flow-tone-${n.tone}`} x={n.x} y={n.y} width={n.w} height={n.h} />
               <text className="flow-label" x={tx} y={stacked ? ty - 6 : ty + 3} textAnchor={left ? "end" : "start"}>
-                {stacked ? n.label : `${n.label} · ${fmtCount(n.value)}`}
+                {stacked ? name : `${name} · ${fmtCount(n.value)}`}
               </text>
               {stacked ? <text className="flow-label-count" x={tx} y={ty + 8} textAnchor={left ? "end" : "start"}>{fmtCount(n.value)}</text> : null}
             </g>
