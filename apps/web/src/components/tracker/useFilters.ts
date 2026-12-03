@@ -11,7 +11,8 @@
  * /?applied=2026-11-12) shows every such job, so in that view the status
  * and region default to "all" instead of "active" / "germany".
  */
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/components/hooks/replaceUrl";
 import { DEFAULT_FILTERS, type Filters, OPEN_VIEW_FILTERS, uniqueCompanies } from "./filters";
 
 const PARAM = {
@@ -59,7 +60,6 @@ export function serializeFilters(f: Filters, page: number, keep?: URLSearchParam
 }
 
 export function useFilters() {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { filters, page } = parseFilters(new URLSearchParams(searchParams.toString()));
@@ -70,8 +70,7 @@ export function useFilters() {
     for (const [name, value] of Object.entries(other)) {
       if (value === null) keep.delete(name); else keep.set(name, value);
     }
-    const qs = serializeFilters(next, nextPage, keep).toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    replaceQuery(pathname, serializeFilters(next, nextPage, keep));
   };
 
   return {
@@ -88,8 +87,7 @@ export function useFilters() {
     dropParam: (name: string) => {
       const params = new URLSearchParams(searchParams.toString());
       params.delete(name);
-      const qs = params.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      replaceQuery(pathname, params);
     },
   };
 }
