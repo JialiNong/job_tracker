@@ -1,7 +1,9 @@
 /**
- * Overview flow charts: the 3-column Sankey (one current path per
- * application) and applications per ISO week by platform. Port of
- * src/web/flow.py; checked against Python answers in rule_cases.json.
+ * Overview flow charts: the Sankey (one current path per application:
+ * Applied → Interview → furthest round → where that round stands) and
+ * applications per ISO week by platform. classifyFlowSink and the weekly
+ * counts are ports of src/web/flow.py, checked against rule_cases.json; the
+ * round-grouped Sankey is TypeScript-only.
  */
 import { now as clockNow } from "./clock.js";
 import {
@@ -25,26 +27,56 @@ const IN_PROGRESS: Record<string, [string, string]> = { // [past, upcoming]
 };
 const COL1_SINKS = new Set(["waiting", "rejected", "screening"]);
 
-export const SANKEY_NODES = [
+/**
+ * Interview jobs are grouped by the furthest round they reached (column 2),
+ * then split by where that round stands (column 3). An invite with no round
+ * yet counts as Round 1.
+ */
+const STAGES = [
+  { n: 1, label: "Round 1", short: "R1" },
+  { n: 2, label: "Round 2", short: "R2" },
+  { n: 3, label: "Round 3+", short: "R3+" },
+] as const;
+const OUTCOMES = [
+  { key: "waiting", label: "Waiting", tone: "interview" },
+  { key: "upcoming", label: "Upcoming", tone: "interview" },
+  { key: "cancelled", label: "Cancelled", tone: "cancelled" },
+  { key: "rejected", label: "Rejected", tone: "rejected" },
+] as const;
+const SINK_STAGE: Record<string, [number, string]> = {
+  awaiting: [1, "upcoming"], round_1_upcoming: [1, "upcoming"], round_1: [1, "waiting"],
+  rejected_invite: [1, "rejected"], rejected_1: [1, "rejected"],
+  round_2_upcoming: [2, "upcoming"], round_2: [2, "waiting"], rejected_2: [2, "rejected"],
+  later_upcoming: [3, "upcoming"], later: [3, "waiting"], rejected_later: [3, "rejected"],
+  cancelled: [1, "cancelled"], // round taken from the furthest step on the track
+};
+const stageOfRank = (rank: number) => (rank >= 3 ? 3 : rank === 2 ? 2 : 1);
+
+export interface SankeyNodeMeta {
+  id: string;
+  label: string;
+  column: number;
+  tone: string;
+  /** Longer name for captions (the drawn label leans on the column for context). */
+  full?: string;
+  /** Label for narrow charts. */
+  short?: string;
+}
+
+export const SANKEY_NODES: SankeyNodeMeta[] = [
   { id: "applied", label: "Applied", column: 0, tone: "applied" },
   { id: "interview", label: "Interview", column: 1, tone: "interview" },
   { id: "screening", label: "Screening", column: 1, tone: "screening" },
   { id: "waiting", label: "Waiting", column: 1, tone: "waiting" },
   { id: "rejected", label: "Rejected", column: 1, tone: "rejected" },
-  { id: "awaiting", label: "Awaiting interview", column: 2, tone: "interview" },
-  { id: "cancelled", label: "Interview cancelled", column: 2, tone: "cancelled" },
-  { id: "round_1_upcoming", label: "Round 1 upcoming", column: 2, tone: "interview" },
-  { id: "round_1", label: "After round 1", column: 2, tone: "interview" },
-  { id: "rejected_invite", label: "Invite rejected", column: 2, tone: "rejected" },
-  { id: "rejected_1", label: "Round 1 rejected", column: 2, tone: "rejected" },
-  { id: "round_2_upcoming", label: "Round 2 upcoming", column: 2, tone: "interview" },
-  { id: "round_2", label: "After round 2", column: 2, tone: "interview" },
-  { id: "rejected_2", label: "Round 2 rejected", column: 2, tone: "rejected" },
-  { id: "later_upcoming", label: "Later round upcoming", column: 2, tone: "interview" },
-  { id: "later", label: "Later rounds", column: 2, tone: "interview" },
-  { id: "rejected_later", label: "Later rejected", column: 2, tone: "rejected" },
-  { id: "offer", label: "Offer", column: 2, tone: "offer" },
-] as const;
+  ...STAGES.map((st) => ({
+    id: `stage_${st.n}`, label: st.label, short: st.short, full: `Reached ${st.label.toLowerCase()}`, column: 2, tone: "interview",
+  })),
+  ...STAGES.flatMap((st) => OUTCOMES.map((o) => ({
+    id: `stage_${st.n}_${o.key}`, label: o.label, full: `${st.label}: ${o.label.toLowerCase()}`, column: 3, tone: o.tone,
+  }))),
+  { id: "offer", label: "Offer", column: 3, tone: "offer" },
+];
 
 export function platformBucket(source: unknown): Platform {
   const key = String(source ?? "").trim().toLowerCase();
@@ -94,22 +126,45 @@ export function classifyFlowSink(job: TrackerJob, now: Date = clockNow()): strin
   return "waiting";
 }
 
+/** Furthest interview rank on the current track (after the latest Reapplied), or -1. */
+function maxInterviewRank(job: TrackerJob): number {
+  return eventsAfterReapply(job).reduce((best, e) => Math.max(best, INTERVIEW_RANK[e.step] ?? -1), -1);
+}
+
+/**
+ * [round column node, outcome column node] for an interview job. The round is
+ * the furthest one on the track, so a reschedule (a new Invite after a
+ * cancelled Round 2) stays under Round 2; the outcome comes from the sink.
+ */
+function interviewPath(job: TrackerJob, sink: string): [string, string] {
+  const mapped = SINK_STAGE[sink];
+  const stage = `stage_${Math.max(mapped?.[0] ?? 1, stageOfRank(maxInterviewRank(job)))}`;
+  if (sink === "offer") return [stage, "offer"];
+  if (!mapped) throw new Error(`Sankey: no round mapping for sink "${sink}"`);
+  return [stage, `${stage}_${mapped[1]}`];
+}
+
 export function buildSankey(jobs: TrackerJob[], now: Date = clockNow()) {
-  const links = new Map<string, number>(); // insertion order, like Python's Counter
-  const sinks = new Map<string, number>();
+  const links = new Map<string, number>();
+  const counts = new Map<string, number>([["applied", jobs.length]]);
   const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
   for (const job of jobs) {
     const sink = classifyFlowSink(job, now);
-    bump(sinks, sink);
-    if (COL1_SINKS.has(sink)) bump(links, `applied>${sink}`);
-    else { bump(links, "applied>interview"); bump(links, `interview>${sink}`); }
+    if (COL1_SINKS.has(sink)) {
+      bump(counts, sink);
+      bump(links, `applied>${sink}`);
+      continue;
+    }
+    const [stage, outcome] = interviewPath(job, sink);
+    for (const id of ["interview", stage, outcome]) bump(counts, id);
+    bump(links, "applied>interview");
+    bump(links, `interview>${stage}`);
+    bump(links, `${stage}>${outcome}`);
   }
-  const interviewed = [...sinks].filter(([s]) => !COL1_SINKS.has(s)).reduce((n, [, c]) => n + c, 0);
-  const counts = new Map<string, number>([["applied", jobs.length], ["interview", interviewed], ...sinks]);
   let nodes = SANKEY_NODES
     .map((meta) => ({ ...meta, value: counts.get(meta.id) ?? 0 }))
     .filter((n) => n.value > 0 || n.id === "applied");
-  if (!jobs.length) nodes = [{ ...SANKEY_NODES[0], value: 0 }];
+  if (!jobs.length) nodes = [{ ...SANKEY_NODES[0]!, value: 0 }];
   return {
     total: jobs.length,
     nodes,

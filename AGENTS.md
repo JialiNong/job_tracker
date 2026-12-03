@@ -27,7 +27,7 @@ Canonical files: `.agents/skills/<name>/SKILL.md`. Symlinked to `.claude/skills/
 |-------|------|
 | `job-scraper` | Scrape, match, pipeline, Telegram, impact check, Web UI contracts |
 | `nextjs-typescript` | Next.js / React / pnpm packages — syntax, layers, splits |
-| `change-review-loop` | After application code: isolated `change-reviewer` + `security-reviewer` |
+| `change-review-loop` | After application code: isolated `change-reviewer` + `security-reviewer`; display-only changes get one `change-reviewer` round |
 
 Reviewer prompts: `.agents/reviewers/` (linked from `.cursor/agents/` and `.claude/agents/`).
 

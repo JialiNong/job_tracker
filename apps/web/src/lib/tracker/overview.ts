@@ -87,6 +87,10 @@ export interface SankeyNode {
   column: number;
   tone: string;
   value: number;
+  /** Longer name for captions. */
+  full?: string;
+  /** Label for narrow charts. */
+  short?: string;
 }
 export interface SankeyData {
   total: number;
@@ -109,21 +113,28 @@ export interface LaidLink {
 
 const NODE_W = 13;
 const NODE_GAP = 7;
+const GROUP_GAP = 13;
 
-/** Three columns: Applied | Interview / Screening / Waiting / Rejected | interview outcomes. */
+/**
+ * Up to four columns: Applied | Interview / Screening / Waiting / Rejected |
+ * furthest round | where that round stands. Columns after the second are
+ * centred on the nodes that feed them.
+ */
 export function layoutSankey(sankey: SankeyData, width: number, height: number) {
   const padT = 10;
   const padB = 10;
-  const hasCol2 = sankey.nodes.some((n) => n.column === 2);
-  const padL = 86;
-  const padR = hasCol2 ? 142 : 128;
+  const columns = Math.max(2, ...sankey.nodes.map((n) => n.column + 1));
+  const deep = columns > 3; // the last column holds short outcome labels
+  const padL = deep ? 60 : 86;
+  const padR = deep ? 88 : 128; // a round node always brings an outcome node, so there is no 3-column chart
   const innerW = Math.max(40, width - padL - padR);
-  const gapX = hasCol2 ? (innerW - NODE_W * 3) / 2 : innerW - NODE_W * 2;
-  const xs = [padL, padL + NODE_W + Math.max(28, gapX)];
-  if (hasCol2) xs.push(xs[1]! + NODE_W + Math.max(28, gapX));
+  const gapX = Math.max(28, (innerW - NODE_W * columns) / (columns - 1));
+  const xs = Array.from({ length: columns }, (_, i) => padL + i * (NODE_W + gapX));
 
-  const byCol: SankeyNode[][] = [[], [], []];
+  const byCol: SankeyNode[][] = Array.from({ length: columns }, () => []);
   sankey.nodes.forEach((n) => byCol[n.column]?.push(n));
+  // Keep the second column's small labels clear of the round nodes, which sit beside Interview
+  if (deep) byCol[1]!.sort((a, b) => Number(a.id === "screening") - Number(b.id === "screening"));
   const avail = Math.max(40, height - padT - padB);
   const col0Sum = byCol[0]!.reduce((s, n) => s + n.value, 0) || 1;
   const px = (avail - Math.max(0, byCol[0]!.length - 1) * NODE_GAP) / col0Sum;
@@ -140,27 +151,41 @@ export function layoutSankey(sankey: SankeyData, width: number, height: number) 
     }
     return nodes;
   };
-  const col0 = stack(byCol[0]!, xs[0]!, 6);
-  const col1 = stack(byCol[1]!, xs[1]!, 14);
+  const laid: LaidNode[][] = [stack(byCol[0]!, xs[0]!, 6), stack(byCol[1]!, xs[1]!, 14)];
 
-  // Interview outcomes are centred on the Interview node
-  let col2: LaidNode[] = [];
-  if (hasCol2 && byCol[2]!.length) {
-    const interview = col1.find((n) => n.id === "interview");
-    const gaps = Math.max(0, byCol[2]!.length - 1) * NODE_GAP;
-    const sum = byCol[2]!.reduce((s, n) => s + n.value, 0) || 1;
-    const heights = byCol[2]!.map((n) => Math.max((n.value / sum) * Math.max(8, (interview ? interview.h : avail) - gaps), 12));
-    const totalH = heights.reduce((a, b) => a + b, 0) + gaps;
-    let y = Math.max(padT, interview ? interview.y + (interview.h - totalH) / 2 : padT);
+  // Later columns share their parents' span, split by value; each parent's
+  // children are kept together with a wider gap between groups
+  for (let c = 2; c < columns; c++) {
+    const list = byCol[c]!;
+    if (!list.length) { laid.push([]); continue; }
+    const ids = new Set(list.map((n) => n.id));
+    const feeders = new Set(sankey.links.filter((l) => ids.has(l.target)).map((l) => l.source));
+    const parents = laid[c - 1]!.filter((n) => feeders.has(n.id));
+    // Offer can come from any round, so it is a group of its own
+    const parentOf = (id: string) => (id === "offer" ? id : sankey.links.find((l) => l.target === id)?.source);
+    const gapsBefore = list.map((n, i): number => (i === 0 ? 0 : parentOf(n.id) === parentOf(list[i - 1]!.id) ? NODE_GAP : GROUP_GAP));
+    const top = parents.length ? Math.min(...parents.map((n) => n.y)) : padT;
+    const span = parents.length ? Math.max(...parents.map((n) => n.y + n.h)) - top : avail;
+    const sum = list.reduce((s, n) => s + n.value, 0) || 1;
+    const rawGaps = gapsBefore.reduce((s, g) => s + g, 0);
+    const rawHeights = list.map((n) => Math.max((n.value / sum) * Math.max(8, span - rawGaps), 12));
+    // Shrink to fit when many small outcomes would run past the chart
+    const rawTotal = rawHeights.reduce((s, h) => s + h, 0) + rawGaps;
+    const fit = rawTotal > avail ? avail / rawTotal : 1;
+    const heights = rawHeights.map((h) => h * fit);
+    gapsBefore.forEach((g, i) => { gapsBefore[i] = g * fit; });
+    const totalH = rawTotal * fit;
+    let y = Math.max(padT, top + (span - totalH) / 2);
     if (y + totalH > height - padB) y = Math.max(padT, height - padB - totalH);
-    col2 = byCol[2]!.map((n, i) => {
-      const node = { ...n, x: xs[2]!, y, w: NODE_W, h: heights[i]! };
-      y += node.h + NODE_GAP;
+    laid.push(list.map((n, i) => {
+      y += gapsBefore[i]!;
+      const node = { ...n, x: xs[c]!, y, w: NODE_W, h: heights[i]! };
+      y += node.h;
       return node;
-    });
+    }));
   }
 
-  const nodes = [...col0, ...col1, ...col2];
+  const nodes = laid.flat();
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const outOff = new Map<string, number>();
   const inOff = new Map<string, number>();
@@ -185,7 +210,7 @@ export function layoutSankey(sankey: SankeyData, width: number, height: number) 
       path: `M${sx},${sy} C${mid},${sy} ${mid},${ty} ${tx},${ty} L${tx},${ty + tH} C${mid},${ty + tH} ${mid},${sy + sH} ${sx},${sy + sH} Z`,
     });
   }
-  return { nodes, links, byId };
+  return { nodes, links, byId, gapX };
 }
 
 export type FlowPick = { kind: "node"; id: string } | { kind: "link"; source: string; target: string; value: number };
@@ -195,12 +220,12 @@ export function describeFlowPick(pick: FlowPick, sankey: SankeyData): string {
   if (pick.kind === "node") {
     const n = byId.get(pick.id);
     if (!n) return "";
-    const of = n.column === 2 ? byId.get("interview")?.value ?? sankey.total : sankey.total;
-    return `${n.label} ${fmtCount(n.value)} · ${pctLabel(n.value, of)} of ${n.column === 2 ? "interview" : "applied"}`;
+    const of = n.column >= 2 ? byId.get("interview")?.value ?? sankey.total : sankey.total;
+    return `${n.full ?? n.label} ${fmtCount(n.value)} · ${pctLabel(n.value, of)} of ${n.column >= 2 ? "interview" : "applied"}`;
   }
   const s = byId.get(pick.source);
   const t = byId.get(pick.target);
-  return s && t ? `${fmtCount(pick.value)} ${s.label} → ${t.label} · ${pctLabel(pick.value, s.value)}` : "";
+  return s && t ? `${fmtCount(pick.value)} ${s.label} → ${t.full ?? t.label} · ${pctLabel(pick.value, s.value)}` : "";
 }
 
 // ── Weekly bars ─────────────────────────────────────────────────────────────

@@ -3,9 +3,10 @@ name: change-review-loop
 description: >-
   After implementing a code change, run change-reviewer and
   security-reviewer in parallel, triage Must-fix / Should-fix / Skip,
-  fix only Must-fix, and re-review up to 2 rounds. Use after features
-  and bugfixes in this repo. Skip for questions, docs-only, and
-  commit/push with no new code.
+  fix only Must-fix, and re-review up to 2 rounds. Display-only changes
+  (charts, layout, labels, CSS) get one change-reviewer round, no
+  security reviewer. Use after features and bugfixes in this repo. Skip
+  for questions, docs-only, and commit/push with no new code.
 ---
 
 # Change review loop
@@ -28,7 +29,18 @@ Run after you have **written or edited application code** (TypeScript, Python, C
 
 Small feature requests **do** run the loop. That is the point.
 
-## Round protocol (max 2)
+## Display-only changes: one light round
+
+A change is **display-only** when it only changes how existing data is shown: charts, layout, labels / copy, CSS, sorting or grouping for a view, and the read-only aggregation behind a chart. It does **not** count as display-only if it touches any of these: routes or API inputs, auth / session / middleware, DB writes or schema, scrapers, matching, the pipeline, the Telegram bot, env / secrets, or rendering user- or job-supplied HTML / URLs.
+
+For a display-only change:
+
+- Run **only `change-reviewer`**. Do not run `security-reviewer`.
+- Run **one round** only. No round 2.
+- Fix only **serious** findings: a wrong number or wrong grouping the user would see, a broken neighbour page or filter, failing tests, or content clipped or overlapping on phone or desktop. List everything else as Should-fix for the user, and do not change it.
+- If unsure whether a change is display-only, use the full protocol below.
+
+## Round protocol (max 2) — everything that is not display-only
 
 **Round 1**
 
