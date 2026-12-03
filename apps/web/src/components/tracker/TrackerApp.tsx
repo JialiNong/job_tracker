@@ -10,7 +10,8 @@
  * - Local UI state here: the open card, "Select jobs", the search box text.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/components/hooks/replaceUrl";
 import { useEffect, useRef, useState } from "react";
 import { PanelScrim, useEscapeClose, useLayout } from "@/components/list/listChrome";
 import { useDialog } from "@/components/ui/Dialog";
@@ -48,7 +49,6 @@ export function TrackerApp() {
   const stats = useStats();
 
   // ── Tabs (?view=overview|stacks; Jobs is the default) ────────────────
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const rawView = searchParams.get("view");
@@ -56,8 +56,7 @@ export function TrackerApp() {
   const showView = (next: View) => {
     const params = new URLSearchParams(searchParams.toString());
     if (next === "jobs") params.delete("view"); else params.set("view", next);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    replaceQuery(pathname, params); // no server round-trip, see replaceUrl.ts
   };
   const onTabKey = (e: React.KeyboardEvent) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
