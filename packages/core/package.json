@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./company-match": "./src/company-match.ts",
     "./status": "./src/status.ts",
     "./time": "./src/time.ts"
   },

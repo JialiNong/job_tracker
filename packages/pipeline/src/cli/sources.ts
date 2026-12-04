@@ -41,6 +41,7 @@ function summaryLine(name: string, stats: IngestStats, error: string | null): st
   for (const [key, text] of [
     ["known", "already seen"], ["cross_source_duplicate", "dup of other board"], ["german_filtered", "non-English"],
     ["not_germany", "outside DE"], ["too_old", `posted >${API_MAX_POSTING_AGE_DAYS}d ago`],
+    ["title_excluded", "title excluded"], ["off_topic", "off-topic title"], ["ai_title_filtered", "AI: unrelated title"],
   ] as const) {
     if (stats[key]) parts.push(`${stats[key]} ${text}`);
   }

@@ -33,8 +33,8 @@ STATUS_LABELS = {
 }
 
 
-# Display names for the API sources (src/sources/). LinkedIn / Indeed cards keep
-# their original format: .title() label, no company line.
+# Display names for the API sources (src/sources/). LinkedIn / Indeed use the
+# .title() of their key. Every card shows a company line when there is one.
 SOURCE_LABELS = {
     "arbeitnow": "Arbeitnow API",
     "arbeitsagentur": "Bundesagentur",
@@ -98,7 +98,7 @@ def format_job_block(index: int, job: dict) -> str:
     location = html.escape(str(job.get("location") or "N/A"))
     source_key = str(job.get("source") or "unknown").lower()
     source = html.escape(SOURCE_LABELS.get(source_key, source_key.title()))
-    company = html.escape(str(job.get("company") or "")) if source_key in SOURCE_LABELS else ""
+    company = html.escape(str(job.get("company") or "").strip())
     status_key = str(job.get("status") or "pending")
     status = html.escape(STATUS_LABELS.get(status_key, status_key))
 

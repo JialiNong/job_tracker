@@ -87,7 +87,7 @@ export function Toolbar(props: Props) {
 const SELECTS: { key: "source" | "origin" | "country" | "timePreset"; label: string; title?: string; options: [string, string][] }[] = [
   { key: "source", label: "Source", options: [["all", "All Sources"], ["linkedin", "LinkedIn"], ["indeed", "Indeed"], ["ats", "ATS"], ["arbeitnow", "Arbeitnow API"], ["arbeitsagentur", "Bundesagentur"], ["adzuna", "Adzuna API"]] },
   { key: "origin", label: "Added by", title: "How the job got onto the Tracker", options: [["all", "All Origins"], ["pipeline", "Scraper"], ["api", "API sources"], ["manual", "Log Job (manual)"], ["agent", "AI agent"]] },
-  { key: "country", label: "Region", options: [["germany", "Germany"], ["europe", "Europe (excl. Germany)"], ["remote", "Remote (global)"], ["all", "All Countries"]] },
+  { key: "country", label: "Region", options: [["germany", "Germany + Remote"], ["europe", "Europe (excl. Germany)"], ["remote", "Remote (global)"], ["all", "All Countries"]] },
   { key: "timePreset", label: "Matched", options: [["all", "All Time"], ["today", "Today"], ["3", "Last 3 Days"], ["7", "Last 7 Days"], ["30", "Last 30 Days"], ["custom", "Custom Time"]] },
 ];
 

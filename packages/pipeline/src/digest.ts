@@ -16,7 +16,7 @@ const STATUS_LABELS: Record<string, string> = {
   offer: "Offer", unsuitable: "Unsuitable", closed: "Closed", closed_no_reply: "Closed · No Reply",
   prev_rejected: "Prev. Rejected", too_many_questions: "Skipped · Long Form", repost: "Repost", duplicate: "Duplicate",
 };
-// API sources get a display name and a company line; LinkedIn / Indeed keep their old card
+// API sources get a display name; LinkedIn / Indeed use their title-cased key
 export const SOURCE_LABELS: Record<string, string> = {
   arbeitnow: "Arbeitnow API", arbeitsagentur: "Bundesagentur", adzuna: "Adzuna API", ats: "ATS",
 };
@@ -54,7 +54,7 @@ export function normalizeJobLink(job: Pick<DigestJob, "link" | "source" | "job_i
 export function formatJobBlock(index: number, job: DigestJob): string {
   const sourceKey = (job.source || "unknown").toLowerCase();
   const source = esc(SOURCE_LABELS[sourceKey] ?? titleCase(sourceKey));
-  const company = sourceKey in SOURCE_LABELS ? esc(job.company || "") : "";
+  const company = esc((job.company || "").trim());
   const statusKey = job.status || "pending";
   // f"{score:.1f}": ties round to even (9.25 -> 9.2)
   const scoreText = pyRound1(job.match_score ?? 0).toFixed(1);

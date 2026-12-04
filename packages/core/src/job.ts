@@ -166,11 +166,6 @@ export function companyHistoryItem(job: TrackerJob & Record<string, any>): Recor
   };
 }
 
-/** Company grouping key: whitespace collapsed, case-folded like Python's str.casefold(). */
-export function companyGroupKey(company: unknown): string {
-  return String(company ?? "").replace(/\s+/g, " ").trim().toLowerCase().replace(/ß/g, "ss");
-}
-
 /**
  * What a link-only save shows until Run AI has a result (manual_log.py
  * stub_ai_pending_analysis). There is no job_analyses row for it.

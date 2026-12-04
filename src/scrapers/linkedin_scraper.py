@@ -32,6 +32,7 @@ from core.jd_quality import (
 )
 from core.language import is_non_english_job_detail
 from core.title_gate import should_skip_title_before_click
+from scrapers import run_summary
 from scrapers.cli import parse_args
 from scrapers.linkedin_description import (  # noqa: F401 — re-exported for job_page / tests
     LINKEDIN_ABOUT_THE_JOB_XPATH,
@@ -323,6 +324,7 @@ def _save_open_linkedin_job(
     )
     if should_skip:
         increment_scraper_stat("german_filtered")
+        run_summary.bump("non_english")
         print(
             f"Job {index + 1}: Non-English description ({lang}) detected, "
             f"skip save (german_filtered)"
@@ -348,6 +350,7 @@ def _save_open_linkedin_job(
             **quality_flags,
         }
         if save_job(job_data):
+            run_summary.bump("saved")
             jobs_data.append(job_data)
             suffix = f" ({kind} description)" if kind != "ok" else ""
             print(f"Job {index + 1}: saved job_id {job_id}{suffix}")
@@ -386,12 +389,14 @@ def scrape_sdui_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
                 continue
 
             job = cards.nth(index)
+            run_summary.bump("cards")
             job.scroll_into_view_if_needed()
             title, company, location, job_id, card_applicants = _sdui_card_fields(job)
             href_value = f"https://www.linkedin.com/jobs/view/{job_id}/" if job_id else ""
             print(f"Job {index + 1}: {title} | {company} | {location}")
 
             if not job_id:
+                run_summary.bump("no_id")
                 print(f"Job {index + 1}: could not extract job_id, skip")
                 continue
 
@@ -399,14 +404,17 @@ def scrape_sdui_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
             if skip:
                 if "AI judged unrelated" in reason:
                     increment_scraper_stat("ai_title_filtered")
+                run_summary.bump_title_skip(reason)
                 print(f"Job {index + 1}: {reason}, skip → {title}")
                 continue
 
             if is_job_id_exists(job_id, SOURCE):
+                run_summary.bump("already_stored")
                 print(f"Job {index + 1}: job_id {job_id} already in DB, skip click")
                 continue
 
             title_passed = True
+            run_summary.bump("clicked")
             increment_scraper_stat("title_passed_clicked")
             job.click()
             page.wait_for_selector(
@@ -429,6 +437,7 @@ def scrape_sdui_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
         except PlaywrightTimeoutError:
             print(f"Job {index + 1}: timed out while loading details")
             if title_passed:
+                run_summary.bump("detail_timeout")
                 save_timeout_job(
                     title=title,
                     job_id=job_id,
@@ -440,6 +449,7 @@ def scrape_sdui_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
                     reason="detail_timeout",
                 )
         except Exception as e:
+            run_summary.bump("errors")
             print(f"Job {index + 1}: error {type(e).__name__}: {e}")
             continue
 
@@ -493,6 +503,7 @@ def scrape_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
                 continue
 
             job = cards.nth(index)
+            run_summary.bump("cards")
             job.scroll_into_view_if_needed()
             job.locator(JOB_LINK_SELECTOR).first.wait_for(state="visible", timeout=10000)
 
@@ -507,6 +518,7 @@ def scrape_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
 
             job_id = extract_job_id_from_url(href_value)
             if not job_id:
+                run_summary.bump("no_id")
                 print(f"Job {index + 1}: could not extract job_id, skip")
                 continue
 
@@ -514,14 +526,17 @@ def scrape_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
             if skip:
                 if "AI judged unrelated" in reason:
                     increment_scraper_stat("ai_title_filtered")
+                run_summary.bump_title_skip(reason)
                 print(f"Job {index + 1}: {reason}, skip → {title}")
                 continue
 
             if is_job_id_exists(job_id, SOURCE):
+                run_summary.bump("already_stored")
                 print(f"Job {index + 1}: job_id {job_id} already in DB, skip click")
                 continue
 
             title_passed = True
+            run_summary.bump("clicked")
             increment_scraper_stat("title_passed_clicked")
             job.click()
             page.wait_for_selector(_LINKEDIN_DETAIL_WAIT, timeout=15000)
@@ -541,6 +556,7 @@ def scrape_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
         except PlaywrightTimeoutError:
             print(f"Job {index + 1}: timed out while loading details")
             if title_passed:
+                run_summary.bump("detail_timeout")
                 save_timeout_job(
                     title=title,
                     job_id=job_id,
@@ -552,6 +568,7 @@ def scrape_jobs(page, max_jobs=MAX_JOBS_PER_PAGE, keyword=""):
                     reason="detail_timeout",
                 )
         except Exception as e:
+            run_summary.bump("errors")
             print(f"Job {index + 1}: error {type(e).__name__}: {e}")
             continue
 
@@ -628,6 +645,7 @@ def scrape_keyword(
 
 
 def main():
+    run_summary.install()
     args = parse_args()
     keywords = args.keywords
     max_pages = (
