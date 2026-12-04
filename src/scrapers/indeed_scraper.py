@@ -45,6 +45,7 @@ from scrapers.challenge_wait import (
     handle_indeed_challenge_if_needed,
     is_indeed_challenge_page,
 )
+from scrapers import run_summary
 from scrapers.cli import parse_args
 
 # Indeed configuration
@@ -268,6 +269,35 @@ def _goto_serp(session: _IndeedSession, url: str) -> None:
     raise last_error
 
 
+# job id -> title for every card read this run. A card that is not loaded yet
+# (scroll timed out) can carry a placeholder id that other cards share, e.g.
+# 789abcdef0123456 under several different titles.
+_RUN_CARD_IDS: dict[str, str] = {}
+
+
+def _same_title(a: str, b: str) -> bool:
+    return " ".join(a.split()).lower() == " ".join(b.split()).lower()
+
+
+def _id_taken_by_other_title(job_id: str, title: str) -> bool:
+    seen = _RUN_CARD_IDS.get(job_id)
+    return seen is not None and not _same_title(seen, title)
+
+
+def _read_card(card, index: int, scroll_timed_out: bool):
+    """Card fields; re-read once when the card may not have loaded."""
+    title, job_id, href_value = extract_card_fields(card)
+    if job_id and (scroll_timed_out or _id_taken_by_other_title(job_id, title)):
+        print(f"Job {index + 1}: card may not be loaded (id={job_id}), re-reading")
+        try:
+            card.evaluate("el => el.scrollIntoView({block: 'center'})")
+        except Exception:
+            pass
+        pause(1.0, 2.0)
+        title, job_id, href_value = extract_card_fields(card)
+    return title, job_id, href_value
+
+
 def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
     """
     Scrape job listings from the current Indeed search results page.
@@ -299,30 +329,46 @@ def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
                 continue
 
             card = cards.nth(index)
+            run_summary.bump("cards")
+            scroll_timed_out = False
             try:
                 card.scroll_into_view_if_needed()
             except PlaywrightTimeoutError:
+                scroll_timed_out = True
                 print(f"Job {index + 1}: scroll timed out, still reading card")
             pause(0.4, 1.2)
-            title, job_id, href_value = extract_card_fields(card)
+            title, job_id, href_value = _read_card(card, index, scroll_timed_out)
             print(f"Job {index + 1}: {title} | id={job_id}")
 
             if not job_id:
+                run_summary.bump("no_id")
                 print(f"Job {index + 1}: could not extract job_id, skip")
                 continue
+            if _id_taken_by_other_title(job_id, title):
+                # Saving it would file this job under another job's id
+                run_summary.bump("unreliable_id")
+                print(
+                    f"Job {index + 1}: id {job_id} already read for "
+                    f"'{_RUN_CARD_IDS[job_id]}' — card not loaded, skip"
+                )
+                continue
+            _RUN_CARD_IDS[job_id] = title
 
             skip, reason = should_skip_title_before_click(title)
             if skip:
                 if "AI judged unrelated" in reason:
                     increment_scraper_stat("ai_title_filtered")
+                run_summary.bump_title_skip(reason)
                 print(f"Job {index + 1}: {reason}, skip → {title}")
                 continue
 
             if is_job_id_exists(job_id, SOURCE):
+                run_summary.bump("already_stored")
                 print(f"Job {index + 1}: job_id {job_id} already in DB, skip click")
                 continue
 
             title_passed = True
+            run_summary.bump("clicked")
             # Title passed + new job → count as a candidate we evaluated
             increment_scraper_stat("title_passed_clicked")
             pause(*_PRE_CLICK_PAUSE, f"Job {index + 1}: think before click")
@@ -347,6 +393,7 @@ def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
                         page.wait_for_selector(DETAIL_SELECTOR, timeout=15000)
                     except PlaywrightTimeoutError:
                         print(f"Job {index + 1}: detail still missing after challenge")
+                        run_summary.bump("detail_timeout")
                         save_timeout_job(
                             title=title,
                             job_id=job_id,
@@ -358,6 +405,7 @@ def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
                         continue
                 else:
                     print(f"Job {index + 1}: timed out while loading details")
+                    run_summary.bump("detail_timeout")
                     save_timeout_job(
                         title=title,
                         job_id=job_id,
@@ -406,6 +454,7 @@ def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
             )
             if should_skip:
                 increment_scraper_stat("german_filtered")
+                run_summary.bump("non_english")
                 print(
                     f"Job {index + 1}: Non-English description ({lang}) detected, "
                     f"skip save (german_filtered)"
@@ -431,6 +480,7 @@ def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
                     **quality_flags,
                 }
                 if save_job(job_data):
+                    run_summary.bump("saved")
                     jobs_data.append(job_data)
                     suffix = f" ({kind} description)" if kind != "ok" else ""
                     print(f"Job {index + 1}: saved job_id {job_id}{suffix}")
@@ -453,6 +503,7 @@ def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
             else:
                 print(f"Job {index + 1}: timed out while loading details")
             if title_passed:
+                run_summary.bump("detail_timeout")
                 save_timeout_job(
                     title=title,
                     job_id=job_id,
@@ -472,6 +523,7 @@ def scrape_jobs(page, max_jobs=INDEED_JOBS_PER_PAGE, keyword=""):
                     f"({type(e).__name__}) — will reconnect and retry this page"
                 )
                 raise
+            run_summary.bump("errors")
             print(f"Job {index + 1}: error {type(e).__name__}: {e}")
             continue
 
@@ -595,6 +647,7 @@ def scrape_keyword(
 
 
 def main():
+    run_summary.install()
     args = parse_args()
     keywords = args.keywords
     max_pages = args.max_pages if args.max_pages is not None else DEFAULT_MAX_PAGES

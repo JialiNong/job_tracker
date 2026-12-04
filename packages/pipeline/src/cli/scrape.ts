@@ -27,6 +27,7 @@ import { pushMatchDigest } from "../digest.js";
 import { loadMatchingDocs } from "../docs.js";
 import { formatMatchOutcomeLine, matchNewJobs, mergeMatchSummaries, type MatchSummary } from "../match.js";
 import { countEmptyJds, emptyJdAlert } from "../scraper-stats.js";
+import { RUN_SUMMARY_PREFIX, parseRunSummary, scrapeDoneMessage, type RunCounts } from "../scrape-summary.js";
 import { sendTelegramMessage } from "../telegram.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -126,7 +127,7 @@ const settings = modelSettings();
 const threshold = Number.parseFloat(process.env.MATCH_THRESHOLD ?? "7.0") || 7.0;
 const client = apiKey ? await createOpenAiClient(apiKey) : null;
 
-function scrape(source: string, args: string[]): Promise<number> {
+function scrape(source: string, args: string[]): Promise<{ code: number; counts: RunCounts | null }> {
   return new Promise((resolve) => {
     const out = createWriteStream(join(LOG_DIR, `${source}_${fileStamp}.log`));
     const child = spawn(PYTHON, [`src/scrapers/${source}_scraper.py`, ...args], {
@@ -136,8 +137,17 @@ function scrape(source: string, args: string[]): Promise<number> {
     });
     child.stdout.pipe(out);
     child.stderr.pipe(out);
-    child.on("close", (code) => resolve(code ?? 1));
-    child.on("error", (err) => { out.write(`${err.message}\n`); resolve(1); });
+    // Keep only the RUN_SUMMARY line (the log file itself may not be flushed at "close")
+    let tail = "";
+    let summaryLine = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      const lines = (tail + chunk.toString("utf8")).split("\n");
+      tail = lines.pop() ?? "";
+      for (const line of lines) if (line.startsWith(RUN_SUMMARY_PREFIX)) summaryLine = line;
+    });
+    const counts = () => parseRunSummary(tail.startsWith(RUN_SUMMARY_PREFIX) ? tail : summaryLine);
+    child.on("close", (code) => resolve({ code: code ?? 1, counts: counts() }));
+    child.on("error", (err) => { out.write(`${err.message}\n`); resolve({ code: 1, counts: null }); });
   });
 }
 
@@ -145,10 +155,10 @@ interface LaneResult { skipped?: boolean; scrapeOk: boolean; matchOk: boolean; m
 const SKIPPED_LANE: LaneResult = { skipped: true, scrapeOk: true, matchOk: true, match: null };
 
 async function lane(name: string, source: string, args: string[]): Promise<LaneResult> {
-  const code = await scrape(source, args);
+  const { code, counts } = await scrape(source, args);
   const scrapeOk = code === 0;
   log(scrapeOk ? `✅ ${name} scrape completed` : `⚠️  WARNING: ${name} scrape failed (exit ${code})`);
-  await sendTelegramMessage(scrapeOk ? `🔍 ${name} scrape done — matching started.` : `⚠️ ${name} scrape failed (exit ${code}) — matching saved jobs anyway.`, { log: () => {} });
+  await sendTelegramMessage(scrapeDoneMessage(name, code, counts), { log: () => {} });
   try {
     const emptyCount = await countEmptyJds(prisma, runId, source);
     const alert = emptyJdAlert(name, emptyCount);
