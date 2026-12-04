@@ -3,6 +3,7 @@
  * parameters, and how many of the Filters popover's fields differ from
  * their defaults ("Filters (2)").
  */
+import { companyMatchKey } from "@tracker/core/company-match";
 import { presetRange } from "@/lib/tracker/format";
 
 export interface Filters {
@@ -64,7 +65,8 @@ export function changedFilterCount(f: Filters): number {
     .filter((key) => f[key] !== DEFAULT_FILTERS[key]).length;
 }
 
-export const companyKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+/** One employer, whatever the legal form ("Douglas" = "Douglas GmbH & Co. KG"). */
+export const companyKey = (name: string) => companyMatchKey(name);
 
 /** Company names, trimmed and case-insensitively unique. */
 export function uniqueCompanies(names: string[]): string[] {

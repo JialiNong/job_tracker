@@ -11,3 +11,4 @@ export * from "./journey.js";
 export * from "./stacks.js";
 export * from "./pyregex.js";
 export * from "./company-key.js";
+export * from "./company-match.js";

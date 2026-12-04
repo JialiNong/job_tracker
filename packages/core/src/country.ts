@@ -84,7 +84,8 @@ const EUROPE_EXCEPT_GERMANY = Object.keys(COUNTRY_LABELS).filter(
   (k) => k !== DEFAULT_COUNTRY && k !== REMOTE && k !== OTHER,
 );
 const FILTER_GROUPS: Record<string, string[]> = {
-  germany: [DEFAULT_COUNTRY],
+  // Remote roles passed the ingest's Germany gate, so the default view keeps them
+  germany: [DEFAULT_COUNTRY, REMOTE],
   europe: EUROPE_EXCEPT_GERMANY,
   remote: [REMOTE],
 };

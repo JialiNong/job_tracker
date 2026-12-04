@@ -18,7 +18,7 @@
  * derived progress as a column on write and move the filters to SQL.
  */
 import {
-  LINK_ONLY_ANALYSIS, TIMEOUT_STUB_ANALYSIS, berlinDayBounds, companyGroupKey, companyHistoryItem, countryFilterKeys,
+  LINK_ONLY_ANALYSIS, TIMEOUT_STUB_ANALYSIS, berlinDayBounds, companyHistoryItem, companyMatchKey, countryFilterKeys,
   jobCountry, matchesStatusFilter, normalizeOrigin, serializeJob, type TrackerJob,
 } from "@tracker/core";
 import type { CompanyProfile, Prisma, PrismaClient } from "@tracker/db/client";
@@ -110,7 +110,6 @@ export function filtersFromParams(params: URLSearchParams): ListFilters {
   };
 }
 
-const collapse = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const within = (d: Date | string | null | undefined, start: Date, end: Date) =>
   d instanceof Date && d >= start && d <= end;
 
@@ -132,8 +131,9 @@ export function matchesFilters(card: LightCard, f: ListFilters): boolean {
     if (!card.title.toLowerCase().includes(needle) && !card.company.toLowerCase().includes(needle)) return false;
   }
   if (f.companies.length) {
-    const wanted = new Set(f.companies.map(collapse).filter(Boolean));
-    if (wanted.size && !wanted.has(collapse(card.company))) return false;
+    // "Douglas" also finds "Douglas GmbH & Co. KG" (companyMatchKey)
+    const wanted = new Set(f.companies.map(companyMatchKey).filter(Boolean));
+    if (wanted.size && !wanted.has(companyMatchKey(card.company))) return false;
   }
   if (f.dateFrom || f.dateTo) {
     const start = f.dateFrom ? berlinDayBounds(f.dateFrom)?.start : undefined;
@@ -244,11 +244,11 @@ function attachCompanyHistory(
 ): Record<string, unknown>[] {
   const byCompany = new Map<string, LightCard[]>();
   for (const card of sortNewestFirst(all)) {
-    const key = companyGroupKey(card.company);
+    const key = companyMatchKey(card.company);
     if (key) byCompany.set(key, [...(byCompany.get(key) ?? []), card]);
   }
   return serialized.map((job) => {
-    const key = companyGroupKey(job.company);
+    const key = companyMatchKey(job.company);
     const others = key ? (byCompany.get(key) ?? []).filter((c) => c._id !== job._id) : [];
     return {
       ...job,
