@@ -13,7 +13,8 @@ import {
 } from "./status.js";
 import { formatBerlin, formatBerlinDate, toInstant } from "./time.js";
 
-const AGENTS = ["claude", "cursor", "gemini", "gpt"];
+/** Scheduled agents allowed to push jobs (recommended_by). */
+export const AGENTS = ["claude", "cursor", "gemini", "gpt", "muse"];
 const API_SOURCES = new Set(["ats", "arbeitsagentur", "arbeitnow", "adzuna"]);
 const ORIGINS = ["pipeline", "manual", "agent", "api"];
 export const IDENTITY_FIELDS = ["title", "company", "location"];

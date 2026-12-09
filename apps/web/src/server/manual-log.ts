@@ -112,7 +112,7 @@ export async function startManualLog(prisma: PrismaClient, body: Record<string, 
   if (status !== "pending" && status !== "applied") return bad("status must be 'pending' or 'applied'");
   const rawRec = String(body.recommended_by ?? "").trim().toLowerCase();
   if (rawRec && rawRec !== "none" && !AGENTS.includes(rawRec)) {
-    return bad("recommended_by must be none, claude, cursor, gemini, or gpt");
+    return bad(`recommended_by must be none or one of: ${AGENTS.join(", ")}`);
   }
   const appliedAt = parseAppliedDate(body.applied_date);
   if (appliedAt === "invalid") return bad("Invalid applied_date format, expected YYYY-MM-DD");

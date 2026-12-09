@@ -25,7 +25,7 @@ import { type KnownJob, lookupKnownJob, openPath } from "./known-jobs";
 import { saveLinkOnly } from "./link-only";
 
 export const AGENT_JOBS_MAX = 50;
-export const AGENTS = ["claude", "cursor", "gemini", "gpt"];
+export { AGENTS } from "@tracker/core";
 
 const BUCKET: Record<string, "already_on_tracker" | "below_threshold" | "awaiting_match" | "timeout"> = {
   tracker: "already_on_tracker", unmatched: "below_threshold", awaiting_match: "awaiting_match", timeout: "timeout",

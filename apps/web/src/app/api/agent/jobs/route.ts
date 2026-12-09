@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   if (!Array.isArray(jobs) || !jobs.length) return jsonError("jobs must be a non-empty list", 400);
   if (jobs.length > AGENT_JOBS_MAX) return jsonError(`At most ${AGENT_JOBS_MAX} jobs per request`, 400);
 
-  const recError = "recommended_by must be claude, cursor, gemini, or gpt";
+  const recError = `recommended_by must be one of: ${AGENTS.join(", ")}`;
   const rec = String(body.recommended_by || "claude").trim().toLowerCase();
   if (!AGENTS.includes(rec)) return jsonError(recError, 400);
   for (const item of jobs) {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { AGENTS, normalizeRecommendedBy } from "@tracker/core";
 import {
   formatApplicants, groupByDay, groupHeading, jobChannel, needsAi, needsLinkFix,
-  presetRange, safeUrl, scoreClass, scoreLabel,
+  presetRange, RECOMMENDED_BY_LABEL, safeUrl, scoreClass, scoreLabel,
 } from "@/lib/tracker/format";
 import type { Job } from "@/lib/tracker/types";
 
@@ -93,5 +94,15 @@ describe("jobChannel", () => {
     expect(jobChannel({ recommended_by: "", source: "ats", origin: "api" })?.label).toBe("ATS");
     expect(jobChannel({ recommended_by: "", source: "linkedin", origin: "pipeline" })?.label).toBe("Scraper");
     expect(jobChannel({ recommended_by: "", source: "manual", origin: "manual" })?.label).toBe("Log job");
+  });
+});
+
+describe("agent labels", () => {
+  it("label every agent the push API accepts, and nothing else", () => {
+    expect(Object.keys(RECOMMENDED_BY_LABEL).sort()).toEqual([...AGENTS].sort());
+  });
+  it("accepts muse", () => {
+    expect(normalizeRecommendedBy(" Muse ")).toBe("muse");
+    expect(RECOMMENDED_BY_LABEL.muse).toBe("Muse");
   });
 });

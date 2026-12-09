@@ -29,7 +29,7 @@ export const SOURCE_BADGE: Record<string, { label: string; title: string }> = {
 };
 export const BOARD_LABEL: Record<string, string> = { linkedin: "LinkedIn", indeed: "Indeed" };
 export const RECOMMENDED_BY_LABEL: Record<string, string> = {
-  claude: "Claude", cursor: "Cursor", gemini: "Gemini", gpt: "GPT",
+  claude: "Claude", cursor: "Cursor", gemini: "Gemini", gpt: "GPT", muse: "Muse",
 };
 export const ORIGIN_PILL: Record<string, { label: string; title: string }> = {
   pipeline: { label: "Scraper", title: "Found by the LinkedIn / Indeed scraper" },
