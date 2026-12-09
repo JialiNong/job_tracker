@@ -10,6 +10,10 @@
 import { useEffect, useRef, useState } from "react";
 import { PageSide } from "@/components/shell/PageNav";
 import { type LogRun, type LookupResult, pagesApi } from "@/lib/pages/api";
+import { RECOMMENDED_BY_LABEL } from "@/lib/tracker/format";
+
+// Keys match @tracker/core AGENTS (checked in test/format.test.ts)
+const AGENT_NAMES = Object.values(RECOMMENDED_BY_LABEL).join(", ");
 
 type BannerType = "running" | "info" | "success" | "error";
 interface Banner { type: BannerType; body: React.ReactNode }
@@ -292,10 +296,7 @@ export function ManualApplyApp() {
                 <label htmlFor="recommendedBy">Recommended by AI agent</label>
                 <select id="recommendedBy" className="option-input" value={recommendedBy} onChange={(e) => setRecommendedBy(e.target.value)}>
                   <option value="">None</option>
-                  <option value="claude">Claude</option>
-                  <option value="cursor">Cursor</option>
-                  <option value="gemini">Gemini</option>
-                  <option value="gpt">GPT</option>
+                  {Object.entries(RECOMMENDED_BY_LABEL).map(([a, label]) => <option key={a} value={a}>{label}</option>)}
                 </select>
               </div>
             </div>
@@ -356,8 +357,8 @@ export function ManualApplyApp() {
               <li className="demo-only"><strong>Save Link Only</strong> stores the URL on the Tracker. On this public demo, Scrape &amp; Log, Fetch details, and Run AI are disabled (they need tokens / a local browser).</li>
               <li>Default status is <strong>Not Applied</strong>. Switch to Applied when you already applied; notes and timeline on an existing card stay.</li>
               <li><strong>Job title / Company / Location</strong> are saved on the Tracker card (also with Save Link Only). A later scrape only fills fields you left blank.</li>
-              <li className="demo-hide-ai"><strong>Recommended by AI agent</strong> tags the card (Claude, Cursor, Gemini, GPT). Agent-recommended cards get <strong>Fetch job details</strong> (scrape only, no AI).</li>
-              <li className="demo-only"><strong>Recommended by AI agent</strong> tags the card (Claude, Cursor, Gemini, GPT). Live agent push is off on this demo — the Tracker banner shows a fictional sample.</li>
+              <li className="demo-hide-ai"><strong>Recommended by AI agent</strong> tags the card ({AGENT_NAMES}). Agent-recommended cards get <strong>Fetch job details</strong> (scrape only, no AI).</li>
+              <li className="demo-only"><strong>Recommended by AI agent</strong> tags the card ({AGENT_NAMES}). Live agent push is off on this demo — the Tracker banner shows a fictional sample.</li>
               <li>URL formats: LinkedIn <code>https://www.linkedin.com/jobs/view/JOB_ID/</code>, Indeed <code>https://de.indeed.com/viewjob?jk=JOB_KEY</code>, other sites: the job detail URL.</li>
             </ul>
           </details>
