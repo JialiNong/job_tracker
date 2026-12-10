@@ -449,7 +449,8 @@
   color: var(--ai);
   border: 1px solid transparent;
 }
-.btn-fetch-details {
+.btn-fetch-details,
+.btn-tailor {
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--surface2);
   color: var(--text);
@@ -461,7 +462,8 @@
   transition: opacity .15s, border-color .15s, color .15s;
   width: fit-content;
 }
-.btn-fetch-details:hover { border-color: var(--accent); color: var(--accent); }
+.btn-fetch-details:hover,
+.btn-tailor:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Application progress + applicant # + notes: one block, filled together */
 .progress-panel {
