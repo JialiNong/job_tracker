@@ -29,6 +29,7 @@ import { Toolbar } from "./Toolbar";
 import { TrackerContext } from "./TrackerContext";
 import { useFilters } from "./useFilters";
 import { useRunAi } from "./useRunAi";
+import { useHydratedMarker } from "@/components/hooks/useHydratedMarker";
 
 const SEARCH_DEBOUNCE_MS = 600; // wait until typing pauses
 const VIEWS = [
@@ -40,6 +41,7 @@ type View = (typeof VIEWS)[number]["view"];
 const BATCH_DELETE_MAX = 80; // the API's cap per request
 
 export function TrackerApp() {
+  useHydratedMarker();
   const toast = useToast();
   const dialog = useDialog();
   const client = useQueryClient();

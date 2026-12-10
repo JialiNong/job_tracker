@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PageSide } from "@/components/shell/PageNav";
 import { type LogRun, type LookupResult, pagesApi } from "@/lib/pages/api";
 import { RECOMMENDED_BY_LABEL } from "@/lib/tracker/format";
+import { useHydratedMarker } from "@/components/hooks/useHydratedMarker";
 
 // Keys match @tracker/core AGENTS (checked in test/format.test.ts)
 const AGENT_NAMES = Object.values(RECOMMENDED_BY_LABEL).join(", ");
@@ -79,6 +80,7 @@ function Spinner() {
 }
 
 export function ManualApplyApp() {
+  useHydratedMarker();
   const [status, setStatus] = useState<"pending" | "applied">("pending");
   // null = untouched: show today in the browser's calendar ("" on the server, so hydration matches)
   const [appliedDate, setAppliedDate] = useState<string | null>(null);

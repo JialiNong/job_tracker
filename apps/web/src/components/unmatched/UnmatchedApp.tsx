@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { type UnmatchedJob, type UnmatchedPage, pagesApi } from "@/lib/pages/api";
 import { groupByDay, groupHeading, presetRange } from "@/lib/tracker/format";
 import { UnmatchedCard } from "./UnmatchedCard";
+import { useHydratedMarker } from "@/components/hooks/useHydratedMarker";
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 600;
@@ -41,6 +42,7 @@ const SCORES: [string, string][] = [["all", "All Scores"], ["0-3", "0–3 Hard R
 const truthy = (v: string) => ["1", "true", "yes"].includes(v.toLowerCase());
 
 export function UnmatchedApp() {
+  useHydratedMarker();
   const [f, setParams, rawParams] = useQueryParams(DEFAULTS);
   const client = useQueryClient();
   const toast = useToast();

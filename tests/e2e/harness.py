@@ -350,6 +350,30 @@ def _ensure_session():
     atexit.register(_stop_session)
 
 
+HYDRATED_JS = """() => document.documentElement.dataset.hydrated === '1'
+    || ['/login', '/logout'].includes(location.pathname)
+    || document.contentType !== 'text/html'"""
+
+
+def wait_hydrated_after_goto(page):
+    """On the Next.js stack, make page.goto also wait until React has hydrated.
+
+    A select changed before hydration is reset by React, so a test that acts
+    right after the HTML loads is flaky on a slow machine (CI). The client apps
+    set <html data-hydrated="1"> (useHydratedMarker); server-only pages skip it.
+    """
+    if not os.getenv("E2E_STORE"):
+        return  # Flask fallback: no React
+    goto = page.goto
+
+    def goto_hydrated(url, **kwargs):
+        response = goto(url, **kwargs)
+        page.wait_for_function(HYDRATED_JS)
+        return response
+
+    page.goto = goto_hydrated
+
+
 @unittest.skipIf(sync_playwright is None, "playwright is not installed")
 @unittest.skipIf(not os.getenv("E2E_STORE") and find_mongod() is None, "mongod is not installed")
 class E2ECase(unittest.TestCase):
@@ -371,6 +395,7 @@ class E2ECase(unittest.TestCase):
         self.ctx.set_default_timeout(UI_TIMEOUT_MS)
         self.page = self.ctx.new_page()
         self.page.on("pageerror", lambda err: self.js_errors.append(str(err)))
+        wait_hydrated_after_goto(self.page)
 
     def tearDown(self):
         self.ctx.close()
