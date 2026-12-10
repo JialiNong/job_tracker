@@ -86,7 +86,7 @@ def ensure_indexes():
         jobs.create_index("match_score")
         # Unmatched list / count: matched_at exists + score below threshold
         jobs.create_index([("match_score", 1), ("matched_at", -1)])
-        # API sources (src/sources/): company + title dedup across cities / reposts
+        # API sources: company + title dedup across cities / reposts
         jobs.create_index("dedup_key", sparse=True)
         # Same ad under another URL / source (core.job_url.posting_key)
         jobs.create_index("posting_key", sparse=True)

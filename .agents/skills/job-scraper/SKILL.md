@@ -10,7 +10,7 @@ description: >-
 
 # Job Scraper — project map
 
-Live stack: **Next.js 15 + Postgres** (Vercel / Neon). Daily ingest: `packages/pipeline` + `packages/matching` on GitHub Actions. LinkedIn / Indeed browser scrapers are Python, run from the Mac. Flask + Mongo is fallback only. Code structure and React / TS style: [nextjs-typescript](../nextjs-typescript/SKILL.md).
+Live stack: **Next.js 15 + Postgres** (Vercel / Neon). Daily ingest: `packages/pipeline` + `packages/matching` on GitHub Actions. LinkedIn / Indeed browser scrapers are Python, run from the Mac. Flask + Mongo have been removed. Code structure and React / TS style: [nextjs-typescript](../nextjs-typescript/SKILL.md).
 
 Read **only** the reference the change needs. A one-line enum change does not need the whole map.
 
@@ -43,7 +43,7 @@ Adding a value to an allowlist that a token route already checks (e.g. a new age
 | `git commit` | `.githooks/pre-commit`: ESLint on staged files, Vitest for every package, Python scraper unit tests (~15 s) | Git hook |
 | Push to a branch / PR | `.github/workflows/tests.yml`: lint, typecheck, Vitest, Python unit tests, Next.js e2e, UI layout check, on a throwaway Postgres | CI |
 | Layout tier, while iterating | `./scripts/check_ui.sh` (phone + desktop overlay / layout contracts, screenshots to look at) | Agent |
-| Matcher rules or weights | `python3 scripts/tools/eval_matcher.py` | Agent |
+| Matcher rules or weights | `pnpm --filter @tracker/pipeline eval` | Agent |
 
 Merge with `./scripts/merge_when_green.sh`: it pushes the branch, waits for its CI run, and merges into `main` only if green. Run `./scripts/run_tests.sh e2e` locally only when debugging a failure or when the user asks.
 

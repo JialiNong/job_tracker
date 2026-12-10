@@ -14,9 +14,9 @@ Daily production ingest is **GitHub Actions** (API/ATS → same matcher) plus **
 flowchart TB
     subgraph Triggers["Entry points"]
         T1["Telegram<br/>/jobs [days] [li_hours] [pages] · /linkedin · /indeed · /indeed_ok"]
-        T2["Shell<br/>scripts/run_jobs.sh"]
+        T2["Shell<br/>pnpm pipeline scrape"]
         T3["GitHub Actions<br/>daily APIs + ATS"]
-        T4["Web UI<br/>./scripts/start_ui.sh"]
+        T4["Web UI<br/>pnpm --filter @tracker/web dev"]
         T5["Manual CLI<br/>scrapers / matcher"]
         T6["Cursor / Claude<br/>daily screen<br/>POST /api/agent/jobs"]
     end
@@ -25,7 +25,7 @@ flowchart TB
         Chrome["Chrome CDP :9222"]
         Indeed["indeed_scraper.py<br/>1d default · --days N"]
         LI["linkedin_scraper.py<br/>24h default · --hours N"]
-        Manual["services/log_job.py<br/>manual job URLs (Log Job)"]
+        Manual["Web UI Log Job<br/>manual job URLs"]
     end
 
     subgraph Filters["Per-card filters (before/after click)"]
@@ -42,7 +42,7 @@ flowchart TB
         Stats[("scraper_stats")]
     end
 
-    subgraph Match["Match layer · ai_matcher.py → evaluator.py"]
+    subgraph Match["Match layer · packages/matching"]
         M0["Empty description → skip AI"]
         M1["Layer 1 · model labels the job<br/>CV + matching_rules.md<br/>hard fails quote the JD"]
         M1b["Layer 2 · company lookup<br/>web search, cached per company"]
@@ -82,18 +82,16 @@ A third daily lane is **agent ingest**: Cursor and Claude scheduled screens `POS
 
 | Command | What it does | Typical time |
 |---------|--------------|--------------|
-| `./scripts/run_jobs.sh [--days N] [--hours H] [--pages P]` | Indeed + LinkedIn lanes in parallel. Each source matches as soon as its scrape finishes, with Telegram pings; match-card digest after both lanes. Defaults: Indeed 1 day, LinkedIn 24h (or `days × 24` when `--days` is given), `FULL_MAX_PAGES` (3) pages per keyword on both platforms | 40–60 min at defaults |
-| `python3 src/sources/run_sources.py [--sources …] [--days N] [--dry-run]` | API sources: fetch → funnel → AI match → Telegram (same as the daily GitHub Actions run). See [`job_sources.md`](./job_sources.md) | 2–8 min |
-| `./scripts/start_ui.sh` | Start Job Tracker Web UI (default `:5050`); `--reload` restarts on `.py` or HTML saves; HTML is `Cache-Control: no-store` so a refresh shows template edits without a restart | — |
-| `./scripts/start_ui_demo.sh [port]` | Flask UI against Mongo `job_scraper_demo` (default `:5051`). Seed with `python3 scripts/db/seed_demo.py`. Refuses `DATABASE_NAME=job_scraper` | — |
+| `pnpm pipeline scrape [--days N] [--hours H] [--pages P]` | Indeed + LinkedIn lanes in parallel. Each source matches as soon as its scrape finishes, with Telegram pings; match-card digest after both lanes. Defaults: Indeed 1 day, LinkedIn 24h (or `days × 24` when `--days` is given), `FULL_MAX_PAGES` (3) pages per keyword on both platforms | 40–60 min at defaults |
+| `pnpm pipeline sources [--sources …] [--days N] [--dry-run]` | API sources: fetch → funnel → AI match → Telegram (same as the daily GitHub Actions run). See [`job_sources.md`](./job_sources.md) | 2–8 min |
 | `./scripts/start_web_demo.sh [port]` | Next.js UI with `TRACKER_DEMO=1` against Postgres `tracker_demo` (default `:3001`). Seed with `pnpm db demo:seed`. Refuses non-`*_demo` URLs | — |
 
 Prefer `caffeinate -i` for manual runs so sleep does not interrupt Playwright:
 
 ```bash
-caffeinate -i ./scripts/run_jobs.sh                              # both last 24h, 3 pages/keyword
-caffeinate -i ./scripts/run_jobs.sh --days 7                     # Indeed 7d, LinkedIn 168h
-caffeinate -i ./scripts/run_jobs.sh --days 3 --hours 72 --pages 2
+caffeinate -i pnpm pipeline scrape                              # both last 24h, 3 pages/keyword
+caffeinate -i pnpm pipeline scrape --days 7                     # Indeed 7d, LinkedIn 168h
+caffeinate -i pnpm pipeline scrape --days 3 --hours 72 --pages 2
 ```
 
 ### 2.2 Telegram bot commands
@@ -102,7 +100,7 @@ caffeinate -i ./scripts/run_jobs.sh --days 3 --hours 72 --pages 2
 |---------|---------|
 | `/start` | Confirm bot is online |
 | `/test` | Confirm the Mac is connected and ready |
-| `/jobs [days] [linkedin_hours] [pages]` | Run `scripts/run_jobs.sh` in the background; per-source scrape/match pings; “Done” when both lanes finish. `days` ∈ 1/3/7/14 (Indeed), `linkedin_hours` defaults to `days × 24`, `pages` applies to both platforms. Examples: `/jobs`, `/jobs 7`, `/jobs 3 120`, `/jobs 3 72 2` |
+| `/jobs [days] [linkedin_hours] [pages]` | Run `pnpm pipeline scrape` in the background; per-source scrape/match pings; “Done” when both lanes finish. `days` ∈ 1/3/7/14 (Indeed), `linkedin_hours` defaults to `days × 24`, `pages` applies to both platforms. Examples: `/jobs`, `/jobs 7`, `/jobs 3 120`, `/jobs 3 72 2` |
 | `/linkedin [hours] [pages]` | LinkedIn lane only (`pnpm pipeline scrape --only linkedin`), then matching and the digest. `hours` defaults to 24. Needs `TRACKER_PIPELINE=postgres`. Examples: `/linkedin`, `/linkedin 48`, `/linkedin 24 2` |
 | `/indeed [days] [pages]` | Indeed lane only (`--only indeed`). `days` ∈ 1/3/7/14, default 1. Needs `TRACKER_PIPELINE=postgres`. Examples: `/indeed`, `/indeed 3`, `/indeed 1 2` |
 | `/indeed_ok` | Resume Indeed after human verification (also: inline **Continue** button) |
@@ -113,9 +111,9 @@ caffeinate -i ./scripts/run_jobs.sh --days 3 --hours 72 --pages 2
 
 **Indeed unloaded cards:** when a card's scroll times out, or its job id was already read this run under a different title, the scraper re-reads the card once; if the id still belongs to another title the card is skipped (counted as "card not loaded"), so a placeholder id is never saved for several jobs.
 
-**Match card push:** `scripts/run_jobs.sh` calls `tg.digest.push_todays_matched_jobs()` only after **both** lanes finish. That covers Telegram `/jobs` and any manual shell run.
+**Match card push:** `pnpm pipeline scrape` sends the match-card digest only after **both** lanes finish. That covers Telegram `/jobs` and any manual shell run.
 
-**Single-flight lock:** `scripts/run_jobs.sh` writes `logs/pipeline.pid`. A second `/jobs` or shell run exits immediately instead of launching another debug Chrome (same `--user-data-dir` would kill the first Chrome and abort Indeed with `TargetClosedError`). Telegram also checks this pidfile. If Indeed’s tab still dies mid-run, `indeed_scraper` reconnects over CDP and retries that page instead of exiting 1.
+**Single-flight lock:** `pnpm pipeline scrape` takes the lock in `logs/pipeline.pid`. A second `/jobs` or shell run exits immediately instead of launching another debug Chrome (same `--user-data-dir` would kill the first Chrome and abort Indeed with `TargetClosedError`). Telegram also checks this pidfile. If Indeed’s tab still dies mid-run, `indeed_scraper` reconnects over CDP and retries that page instead of exiting 1.
 
 **Destination:** Job cards, pipeline Done/error status, and Indeed challenge alerts go to the configured forum topic (`TELEGRAM_CHAT_ID` + `TELEGRAM_MESSAGE_THREAD_ID` — Jiali Personal Hub → Job Assistance). Command authorization stays on `TELEGRAM_ALLOWED_USER_ID` (your personal account). Slash-command replies (`/start`, Started, …) stay in the topic you typed in; send commands from Job Assistance so those stay there too.
 
@@ -152,17 +150,14 @@ A `goto` timeout no longer aborts the extract — the listing is often already o
 |---------|---------|
 | `python3 src/scrapers/indeed_scraper.py [-k …] [-p N] [-j N] [--days N]` | Indeed only, no matching (default 3 pages × 15, last 1 day) |
 | `python3 src/scrapers/linkedin_scraper.py [-k …] [-p N] [-j N] [--hours N]` | Full LinkedIn keyword loop (default 3 pages × 30; `--hours` < 24 → 2 pages; time window default config 24h, or `--hours`) |
-| `python3 src/matching/ai_matcher.py [-l N] [-s source] [-t 7.0]` | AI match only (jobs without `matched_at`) |
-| `python3 scripts/tools/log_jobs.py <urls…>` | Manual job URLs → `matched_jobs` (default `status=pending`; `--status applied` optional). Already on Tracker with a full card: skip, or mark applied when requested. Link-only / `ai_pending` Tracker rows are scraped in place (notes / timeline kept). Chrome / Indeed / AI failure still saves a **new** URL stub (`ai_pending`). `--link-only` skips scrape/AI. |
-| `python3 scripts/tools/log_recommended_jobs.py <jobs.json \| ->` | Local twin of `POST /api/agent/jobs`. Batch log agent picks as link-only Tracker stubs: `pending`, `recommended_by` from `--recommended-by` (default `claude`; per-job `recommended_by` wins), per-job title / company / location. No browser / no AI; a job_id already in `matched_jobs` / `jobs` / `timeout_jobs` is skipped with no write. Skips on Unmatched are returned as `below_threshold` (title, score, `/unmatched?open=` path) and tagged `agent_recommended_by` on the `jobs` row so Overview and Unmatched can show the disagreement. Score later with Tracker **Select missing details** → **Run AI for selected**. |
-| `python3 scripts/db/cleanup_excluded_titles.py …` | Cleanup DB rows by title blacklist |
-| `python3 scripts/db/seed_demo.py` | Fictional screenshot dataset into Mongo `job_scraper_demo` (never copies production; refuses the `job_scraper` name unless `--force`) |
+| `pnpm pipeline match [-l N] [-s source] [-t 7.0]` | AI match only (jobs without `matched_at`) |
+| Tracker web UI **Log Job** | Manual job URLs → Tracker (default `status=pending`; mark applied optional). Already on Tracker with a full card: skip, or mark applied when requested. Link-only / `ai_pending` Tracker rows are scraped in place (notes / timeline kept). Chrome / Indeed / AI failure still saves a **new** URL stub (`ai_pending`). |
+| `POST /api/agent/jobs` | Agent picks as link-only Tracker stubs: `pending`, `recommended_by` from the request (per-job `recommended_by` wins), per-job title / company / location. No browser / no AI; a job_id already in `matched_jobs` / `jobs` / `timeout_jobs` is skipped with no write. Skips on Unmatched are returned as `below_threshold` (title, score, `/unmatched?open=` path) and tagged `agent_recommended_by` on the `jobs` row so Overview and Unmatched can show the disagreement. Score later with Tracker **Select missing details** → **Run AI for selected**. |
 | `python3 scripts/db/export_demo_json.py` | Same fictional dataset as Extended JSON for Postgres (`pnpm db demo:seed`) |
 | `pnpm db demo:seed` | Load fictional data into a Postgres DB whose name ends in `_demo` (nightly demo reset) |
-| `./scripts/start_ui_demo.sh [port]` | Flask UI against Mongo `job_scraper_demo` (default port 5051). Refuses `DATABASE_NAME=job_scraper` |
 | `./scripts/start_web_demo.sh [port]` | Next.js public-demo mode against Postgres `tracker_demo` (default `:3001`) |
-| `python3 scripts/tools/eval_matcher.py …` | Matcher evaluation |
-| `python3 scripts/tools/eval_matcher.py [--pos N --neg N --german N] [--job-model M]` | Check the matcher against Tracker decisions (applied vs unsuitable) and re-check old German rejects. `--unapplied [--limit N]` scores Tracker jobs she did not apply to. `--from-results <file>` re-scores a saved run with the current weights (no API calls). Read-only on MongoDB (company lookups cached in `evals/results/company_cache.json`); output in `evals/results/`. |
+| `pnpm --filter @tracker/pipeline eval …` | Matcher evaluation |
+| `pnpm --filter @tracker/pipeline eval [--pos N --neg N --german N] [--job-model M]` | Check the matcher against Tracker decisions (applied vs unsuitable) and re-check old German rejects. `--unapplied [--limit N]` scores Tracker jobs she did not apply to. `--from-results <file>` re-scores a saved run with the current weights (no API calls). Read-only on Postgres (company lookups cached in `evals/results/company_cache.json`); output in `evals/results/`. |
 
 ### 2.4 Agent ingest (Cursor / Claude daily)
 
@@ -176,20 +171,20 @@ Scheduled Cursor and Claude screens `POST /api/agent/jobs` on Vercel (`Authoriza
 - URL that cannot be saved → listed in `urls.failed`, and `failed_reasons` gives `{url, reason, message, title, company}` per URL (`not_http`, `short_link_unresolved`, `no_job_id`, `save_failed`)
 - Every call → one `agent_push_runs` row with an `items` entry per job (outcome, link, open path, score, gate, card origin); `GET /api/stats/agent-pushes` (login required) returns today's rows for the Tracker banner. If the row cannot be written, the jobs are still processed and the response adds `run_recorded: false`; if the summary cannot be read, the banner shows "Agent push summary unavailable" instead of hiding. On the public demo (`TRACKER_DEMO=1` + `*_demo` DB), live ingest is blocked and this endpoint returns a fixed fictional sample (`sample: true`) so the banner still demos
 
-Local twin: `python3 scripts/tools/log_recommended_jobs.py`. Source list: [`job_sources.md`](./job_sources.md).
+Agent push: `POST /api/agent/jobs`. Source list: [`job_sources.md`](./job_sources.md).
 
 ---
 
-## 3. Pipeline — `scripts/run_jobs.sh` / `/jobs`
+## 3. Pipeline — `pnpm pipeline scrape` / `/jobs`
 
 ```mermaid
 sequenceDiagram
-    participant S as run_jobs.sh
+    participant S as pnpm pipeline scrape
     participant C as Chrome :9222
     participant I as Indeed scraper
     participant L as LinkedIn scraper
-    participant DB as MongoDB
-    participant AI as ai_matcher
+    participant DB as Postgres
+    participant AI as matcher
     participant TG as Telegram topic
 
     S->>C: Start or reuse debug Chrome
@@ -197,15 +192,15 @@ sequenceDiagram
         S->>I: indeed_scraper.py --days N -p P -j 15
         I->>DB: save_job after filters
         I->>TG: Indeed scrape done — matching started
-        S->>AI: ai_matcher.py --source indeed
-        AI->>DB: mark_job_as_matched / save matched_jobs
+        S->>AI: match --source indeed
+        AI->>DB: save matched cards
         AI->>TG: Indeed matching done
     and
         S->>L: linkedin_scraper.py --hours H -p P -j 30
         L->>DB: save_job after filters
         L->>TG: LinkedIn scrape done — matching started
-        S->>AI: ai_matcher.py --source linkedin
-        AI->>DB: mark_job_as_matched / save matched_jobs
+        S->>AI: match --source linkedin
+        AI->>DB: save matched cards
         AI->>TG: LinkedIn matching done
     end
     S->>TG: today's match-card digest
@@ -225,7 +220,7 @@ Indeed search URL (`INDEED_CONFIG`): `de.indeed.com/jobs?q=<keyword>&l=&fromage=
 
 LinkedIn time window: `f_TPR=r<hours × 3600>`.
 
-Budgets are defined in `src/core/config.py` (`FULL_MAX_PAGES`, `INDEED_JOBS_PER_PAGE`, `LINKEDIN_JOBS_PER_PAGE`, `LINKEDIN_SHORT_WINDOW_MAX_PAGES`). `run_jobs.sh` reads them at start; `--pages` overrides `FULL_MAX_PAGES`. A standalone `linkedin_scraper.py --hours N` run without `-p` uses `linkedin_default_max_pages(hours)`.
+Budgets are defined in `src/core/config.py` (`FULL_MAX_PAGES`, `INDEED_JOBS_PER_PAGE`, `LINKEDIN_JOBS_PER_PAGE`, `LINKEDIN_SHORT_WINDOW_MAX_PAGES`). `pnpm pipeline scrape` reads them at start; `--pages` overrides `FULL_MAX_PAGES`. A standalone `linkedin_scraper.py --hours N` run without `-p` uses `linkedin_default_max_pages(hours)`.
 
 ---
 
@@ -284,7 +279,7 @@ Unified title-gate entry point:
 
 ## 5. After save: AI matching
 
-`ai_matcher.py` only processes `jobs` documents that still lack `matched_at`. Each job goes through `matching/evaluator.py`:
+The pipeline only scores `jobs` rows that still lack a match. Each job goes through `packages/matching`:
 
 ```mermaid
 flowchart TD
@@ -384,7 +379,7 @@ job_scraper/
 ├── pyproject.toml               # `pip install -e .` → src/ packages are importable (no sys.path edits)
 ├── src/                         # layers, top → bottom: web / CLI → services → scrapers, matching, sources → core
 │   ├── core/                    # bottom layer: never imports scrapers / services / web / tg (tests/test_architecture.py)
-│   │   ├── paths.py             # PROJECT_ROOT (templates/, config/, logs/ … are found from here)
+│   │   ├── paths.py             # PROJECT_ROOT (config/, logs/ … are found from here)
 │   │   ├── config.py            # keywords, title blacklist, platform URLs
 │   │   ├── db_mongo.py          # Mongo facade (`from core.db_mongo import …`)
 │   │   ├── mongo/               # Mongo implementation (not flat mongo_*.py siblings)
@@ -393,10 +388,7 @@ job_scraper/
 │   │   │   ├── lookup.py        # known-job lookup + timeout review
 │   │   │   └── tracker.py       # unmatched list, application counts, heatmap
 │   │   ├── applied_location.py  # Germany + Remote bubble labels (no Mongo)
-│   │   ├── country.py           # Tracker country (agent field or location guess) + filter query
 │   │   ├── job_url.py           # Log Job URL parse / Indeed jk= + job-id variants / stubs / replace-link fields
-│   │   ├── manual_log.py        # Save Link Only / stub save (no Playwright)
-│   │   ├── agent_push.py        # POST /api/agent/jobs: save stubs, report Unmatched skips
 │   │   ├── title_gate.py        # pre-click title gate: blacklist → auto-pass → AI title check
 │   │   ├── jd_quality.py        # is a scraped JD empty / incomplete / ok to match?
 │   │   ├── language.py          # Lingua English-only gate (optional import: not on Render)
@@ -404,44 +396,20 @@ job_scraper/
 │   │   ├── browser.py           # debug-Chrome CDP connect + Playwright page helpers (no Playwright import)
 │   │   ├── indeed_meta.py       # Indeed company / location header parsing, rating-chip guard
 │   │   ├── indeed_resume.py     # resume flag for the Indeed captcha handshake (bot writes, scraper waits)
-│   │   ├── pipeline_lock.py     # Single-flight pidfile for scripts/run_jobs.sh
-│   │   └── dedup.py             # Cross-source duplicate check (company + title) for API sources
+│   │   ├── pipeline_lock.py     # Single-flight pidfile for pnpm pipeline scrape
 │   ├── scrapers/                # Indeed / LinkedIn scrapers; `job_page.py` = one-URL extract
 │   │   ├── challenge_wait.py    # Indeed captcha detect + auto-continue / Telegram resume
 │   │   ├── content_wait.py      # Fetch details: settle + wait for a click, Telegram when it worked
 │   │   └── cli.py               # shared --keywords / --max-pages / --hours / --days options
 │   ├── services/                # workflows shared by web + CLI; import-safe on Render
-│   │   ├── log_job.py           # Log Job: scrape + AI + save pasted URLs → {ok, skipped, failed}
-│   │   ├── tracker_jobs.py      # Run AI / Fetch details on an existing Tracker card
-│   │   ├── job_analysis.py      # AI identity fill, evaluate, write analysis back
 │   │   └── browser_session.py   # lazy Playwright + first debug-Chrome tab
-│   ├── sources/                 # API sources: Arbeitnow / Bundesagentur / Adzuna / company ATS (run_sources.py)
-│   ├── matching/
-│   │   ├── ai_matcher.py        # match orchestration (`evaluate_job`)
-│   │   └── evaluator.py         # layer 1 labels, layer 2 company lookup, code score
-│   ├── web/                     # Tracker UI (Flask)
-│   │   ├── web_app.py           # app entry: config, login manager, registers Blueprints
-│   │   ├── auth.py              # single-user login Blueprint
-│   │   ├── status.py            # status + application timeline rules (pure, no Flask)
-│   │   ├── flow.py              # Overview Sankey sinks + weekly-by-platform (pure, no Flask)
-│   │   ├── list_query.py        # Tracker list filters → Mongo query
-│   │   ├── serialize.py         # Mongo doc → card JSON, company history
-│   │   ├── chrome_tasks.py      # Log Job / Run AI / batch Fetch state + locks (one Chrome, one worker)
-│   │   ├── task_log.py          # per-thread capture of printed progress for those tasks
-│   │   └── routes/              # Blueprints, no URL prefix: pages, jobs, unmatched,
-│   │                            #   timeouts, stats, log_job, ai_tasks
 │   └── tg/                      # Telegram — package is not named `telegram` (would shadow python-telegram-bot)
 │       ├── bot.py               # Bot: commands in (/jobs, /linkedin, /indeed, /indeed_ok)
 │       ├── client.py            # Push out: sync Bot API sendMessage helper
-│       └── digest.py            # Today's match cards → Telegram (after run_jobs.sh / run_sources.py)
 └── scripts/
-    ├── run_jobs.sh              # pipeline behind Telegram /jobs
-    ├── start_ui.sh              # Flask Tracker web UI (fallback)
-    ├── start_ui_demo.sh         # Flask UI against Mongo `job_scraper_demo` (screenshots)
     ├── start_web_demo.sh        # Next.js TRACKER_DEMO against Postgres `tracker_demo`
-    ├── lib/pipeline_common.sh   # shared shell helpers (lanes, Telegram pings)
-    ├── db/                      # seed_demo.py / export_demo_json.py (fictional screenshot + demo data)
-    └── tools/                   # log_jobs (Log Job CLI), log_recommended_jobs, eval_matcher, generate_password_hash
+    ├── db/                      # export_demo_json.py (fictional screenshot + demo data)
+    └── tools/                   # generate_password_hash, scrape_job_page, export_pipeline_config
 ```
 
 ---

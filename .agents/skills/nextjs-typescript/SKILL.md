@@ -38,7 +38,7 @@ packages/pipeline           ingest, sources, Telegram  → core, matching, db
 packages/matching           language/quality gates, LLM labels, code score
 packages/db                 Prisma schema + client
 packages/core               pure rules (status, time, URLs) — no Prisma, no Next
-src/                        Python scrapers + Flask fallback only
+src/                        Python scrapers only
 ```
 
 | Smell | What to do |
@@ -85,7 +85,7 @@ Split by **responsibility**, not line cuts. Related files go in a folder (`compo
 - While editing, run only the package you touched (`pnpm --filter <pkg> test`). The pre-commit hook runs every Vitest package; CI runs Vitest + e2e on push. Which change needs what: **Change tiers** in the job-scraper skill.
 - E2E is `./scripts/run_e2e_next.sh` (Next.js + throwaway Postgres). Run it locally only to debug a CI failure or when the user asks.
 - Overlay / viewport contracts stay in `./scripts/check_ui.sh`, not in E2E (Layout tier only).
-- Matching or weight changes: keep `docs/matching_rules.md`, `packages/matching` schema, and `MATCH_WEIGHTS` aligned; run `python3 scripts/tools/eval_matcher.py` when the eval still applies.
+- Matching or weight changes: keep `docs/matching_rules.md`, `packages/matching` schema, and `MATCH_WEIGHTS` aligned; run `pnpm --filter @tracker/pipeline eval` when the eval still applies.
 - **No coverage % gate.** Domain packages (`@tracker/core`, `@tracker/matching`) should stay well covered; route handlers and pages are covered by e2e.
 
 ## Workflow

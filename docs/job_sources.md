@@ -10,11 +10,11 @@ There are **5 ways to get jobs**, plus 2 ways to rescue jobs the pipeline alread
 
 | # | Way | Sources | Runs where / when | Needs | `jobs.source` | Tracker `origin` |
 |---|-----|---------|-------------------|-------|---------------|------------------|
-| 1 | **Browser scrapers** | LinkedIn, Indeed | Your Mac, on demand (Telegram `/jobs` → `scripts/run_jobs.sh`) | Mac on, debug Chrome, sometimes an Indeed captcha | `linkedin`, `indeed` | `pipeline` |
+| 1 | **Browser scrapers** | LinkedIn, Indeed | Your Mac, on demand (Telegram `/jobs` → `pnpm pipeline scrape`) | Mac on, debug Chrome, sometimes an Indeed captcha | `linkedin`, `indeed` | `pipeline` |
 | 2 | **Public job APIs** | Arbeitnow, Bundesagentur für Arbeit (Adzuna: opt-in, paid) | GitHub Actions, **daily 09:17 UTC** (10:17 Berlin in winter; Mac can be off), or by hand | Nothing (Adzuna: paid key) | `arbeitnow`, `arbeitsagentur`, `adzuna` | `api` |
 | 3 | **Company ATS boards** | Greenhouse, Lever, Ashby, Personio, Recruitee, Workable — for companies on the watchlist | Same daily GitHub Actions run | Watchlist `config/ats_companies.json` | `ats` (+ `ats_provider`, `ats_slug`) | `api` |
-| 4 | **Manual Log Job** | Any job URL you paste | Tracker web UI **Log Job**, or `scripts/tools/log_jobs.py` | — | `linkedin` / `indeed` / `manual` | `manual` |
-| 5 | **Agent push** | Cursor and Claude daily screens (Gemini / GPT / Muse also accepted; Muse only via the HTTP endpoint) | Scheduled `POST /api/agent/jobs` on Vercel, or `scripts/tools/log_recommended_jobs.py` locally | `AGENT_API_TOKEN` | from the URL | `agent` |
+| 4 | **Manual Log Job** | Any job URL you paste | Tracker web UI **Log Job** | — | `linkedin` / `indeed` / `manual` | `manual` |
+| 5 | **Agent push** | Cursor and Claude daily screens (Gemini / GPT / Muse also accepted; Muse only via the HTTP endpoint) | Scheduled `POST /api/agent/jobs` on Vercel | `AGENT_API_TOKEN` | from the URL | `agent` |
 
 Rescue paths (not new sources):
 
@@ -43,19 +43,11 @@ Ways 1–3 go through the same filters and the same AI matcher. Only jobs scorin
 
 ## 3. API sources and ATS boards (ways 2 + 3)
 
-Code: `src/sources/` — one module per source, one shared funnel.
+Code: `packages/pipeline/src/` (TypeScript port of the removed `src/sources/` Python modules; one module per source under `sources/`).
 
 ```
-src/sources/
-├── run_sources.py      # entry point: fetch → funnel → AI match → Telegram
-├── base.py             # SourceJob + shared funnel (ingest)
-├── http_client.py      # stdlib HTTP client (no requests / Playwright)
-├── arbeitnow.py        # free feed, no search, 300 jobs per page
-├── arbeitsagentur.py   # BA v6 search + v4 detail (full JD)
-├── adzuna.py           # opt-in; needs ADZUNA_APP_ID / ADZUNA_APP_KEY (paid)
-└── ats.py              # 6 ATS providers + watchlist loader
 config/ats_companies.json      # ATS watchlist
-scripts/tools/discover_ats.py  # find a company's ATS board
+packages/pipeline/src/cli/discover-ats.ts  # find a company's ATS board
 ```
 
 ### 3.1 How each source is queried
@@ -97,11 +89,11 @@ Cheapest checks first. The full JD is fetched, and the AI title check paid for, 
 ### 3.3 Running it
 
 ```bash
-python3 src/sources/run_sources.py                              # Arbeitnow + Bundesagentur + ATS, last 1 day, match + Telegram
-python3 src/sources/run_sources.py --sources arbeitnow,arbeitsagentur,ats,adzuna   # include Adzuna (needs key)
-python3 src/sources/run_sources.py --sources arbeitnow,ats --days 3
-python3 src/sources/run_sources.py --dry-run                    # print what would be saved; no writes, no Telegram
-python3 src/sources/run_sources.py --no-match --no-telegram     # save only
+pnpm pipeline sources                              # Arbeitnow + Bundesagentur + ATS, last 1 day, match + Telegram
+pnpm pipeline sources --sources arbeitnow,arbeitsagentur,ats,adzuna   # include Adzuna (needs key)
+pnpm pipeline sources --sources arbeitnow,ats --days 3
+pnpm pipeline sources --dry-run                    # print what would be saved; no writes, no Telegram
+pnpm pipeline sources --no-match --no-telegram     # save only
 ```
 
 Telegram gets one summary (`🌐 API sources done … • Arbeitnow: 259 listed, 4 new saved, …` plus a matcher line like Agent push: `🎯 Matcher: 2 new on Tracker · 1 already stored · 3 below cut-off`) and then this run's **new** match cards only. Jobs that scored high but were already on the Tracker are counted in that line, not listed again. Cards include the company (for every source) and the source label. The Tracker and Unmatched pages show the same label as a coloured diamond badge: **ATS** (teal), **Bundesagentur** (red), **Arbeitnow API** (blue), **Adzuna API** (amber). Hover the badge to see the site, e.g. `jobs.ashbyhq.com`. The Source filter has the same four options.
@@ -156,15 +148,20 @@ The LinkedIn / Indeed lane cannot run there (it needs your logged-in Chrome and 
 The ATS feeds have no cross-company search: you can only ask "what is open at company X". That is why there is a watchlist. You do not have to build it by hand:
 
 ```bash
-# Seed / refresh from companies already on your Tracker (read-only on MongoDB)
-python3 scripts/tools/discover_ats.py --from-tracker --limit 250            # print hits
-python3 scripts/tools/discover_ats.py --from-tracker --limit 250 --write    # add hits with DE/remote roles
+# Seed / refresh from companies already on your Tracker (read-only on Postgres)
+pnpm pipeline discover-ats --from-tracker --limit 250            # print hits
+pnpm pipeline discover-ats --from-tracker --limit 250 --write    # add hits with DE/remote roles
 
 # Add specific companies
-python3 scripts/tools/discover_ats.py "Trade Republic" "Pitch" "Raycast" --write
+pnpm pipeline discover-ats "Trade Republic" "Pitch" "Raycast" --write
+
+# Re-check the companies already on the watchlist (new: no Python equivalent)
+pnpm pipeline discover-ats --revalidate
 ```
 
-How discovery works: it guesses slugs from the name (`Buying Labs GmbH` → `buyinglabs`, `buying-labs`) and probes all 6 providers. A hit needs at least one open role, plus a matching company name where the provider reports one (Greenhouse, Workable, Recruitee). Several providers answer "200 OK, 0 jobs" for any slug, and short slugs collide ("scalable" is The Scalable Company, not Scalable Capital). **Review hits before `--write`.**
+How discovery works: it guesses slugs from the name (`Buying Labs GmbH` → `buyinglabs`, `buying-labs`) and probes all 7 providers. A hit needs at least one open role, plus a matching company name where the provider reports one (Greenhouse, Workable, Recruitee). Several providers answer "200 OK, 0 jobs" for any slug, and short slugs collide ("scalable" is The Scalable Company, not Scalable Capital). **Review hits before `--write`.**
+
+`--revalidate` probes each watchlist entry's own provider + slug and reports boards with zero open roles as stale candidates. Stale means no open roles right now, not proven dead — review before removing. Fetch errors are reported separately as failed, not stale.
 
 Edit `config/ats_companies.json` by hand to remove a company or pause it:
 
@@ -181,7 +178,7 @@ Privacy note: the watchlist is committed to the repo. If the repo is public, it 
 
 ## 6. Agent push (Cursor / Claude daily)
 
-Code: `src/core/agent_push.py` — `POST /api/agent/jobs` on Render (token `AGENT_API_TOKEN`). Local twin: `scripts/tools/log_recommended_jobs.py`.
+Code: `POST /api/agent/jobs` (`apps/web/src/server/agent.ts`, token `AGENT_API_TOKEN`).
 
 Cursor and Claude each run a scheduled screen (search + their own AI filter), then POST the URLs they liked. This is a **data source**. It is not the same as using those agents to write code in this repo.
 
@@ -208,8 +205,6 @@ Arrays or comma-separated strings; at most 8 items per side, 40 characters each.
 
 Some `to.indeed.com` links (from the Indeed connector) redirect to an encrypted `/uie/clk` URL behind a Cloudflare challenge, so no `jk=` is ever seen. Agents should always send `title` and `company` with each job.
 
-```bash
-python3 scripts/tools/log_recommended_jobs.py jobs.json --recommended-by cursor
-```
+Local runs use the same HTTP endpoint: `POST /api/agent/jobs` with `AGENT_API_TOKEN` (see [`setup.md`](./setup.md)).
 
 The HTTP shape and token setup: [`setup.md`](./setup.md) (`AGENT_API_TOKEN`) and the docstring on `api_agent_jobs` in `src/web/routes/log_job.py`.

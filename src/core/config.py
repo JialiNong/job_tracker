@@ -28,7 +28,7 @@ TITLE_AUTO_PASS_KEYWORDS = [
 ]
 
 # ===== Scrape budgets =====
-# scripts/run_jobs.sh / Telegram /jobs: default last 24 hours.
+# pnpm pipeline scrape / Telegram /jobs: default last 24 hours.
 # Both platforms walk every DEFAULT_KEYWORDS entry.
 # FULL_MAX_PAGES is the default pages per keyword (/jobs ... [pages] overrides it).
 FULL_MAX_PAGES = 3

@@ -1,8 +1,7 @@
 """Germany + Remote labels for the applied-location chart.
 
-Pure functions (no Mongo). Tracker country chips live in core.country;
-this module only decides the bubble name and whether a place belongs
-on the Germany + Remote chart.
+Pure functions (no Mongo). This module only decides the bubble name and
+whether a place belongs on the Germany + Remote chart.
 """
 from __future__ import annotations
 
