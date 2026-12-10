@@ -36,10 +36,10 @@ flowchart TB
         F5["5. JD language · Lingua<br/>non-English → do not save"]
     end
 
-    subgraph Store["MongoDB"]
+    subgraph Store["Postgres"]
         Jobs[("jobs")]
-        Matched[("matched_jobs")]
-        Stats[("scraper_stats")]
+        Matched[("applications")]
+        Stats[("scraper_totals")]
     end
 
     subgraph Match["Match layer · packages/matching"]
@@ -101,8 +101,8 @@ caffeinate -i pnpm pipeline scrape --days 3 --hours 72 --pages 2
 | `/start` | Confirm bot is online |
 | `/test` | Confirm the Mac is connected and ready |
 | `/jobs [days] [linkedin_hours] [pages]` | Run `pnpm pipeline scrape` in the background; per-source scrape/match pings; “Done” when both lanes finish. `days` ∈ 1/3/7/14 (Indeed), `linkedin_hours` defaults to `days × 24`, `pages` applies to both platforms. Examples: `/jobs`, `/jobs 7`, `/jobs 3 120`, `/jobs 3 72 2` |
-| `/linkedin [hours] [pages]` | LinkedIn lane only (`pnpm pipeline scrape --only linkedin`), then matching and the digest. `hours` defaults to 24. Needs `TRACKER_PIPELINE=postgres`. Examples: `/linkedin`, `/linkedin 48`, `/linkedin 24 2` |
-| `/indeed [days] [pages]` | Indeed lane only (`--only indeed`). `days` ∈ 1/3/7/14, default 1. Needs `TRACKER_PIPELINE=postgres`. Examples: `/indeed`, `/indeed 3`, `/indeed 1 2` |
+| `/linkedin [hours] [pages]` | LinkedIn lane only (`pnpm pipeline scrape --only linkedin`), then matching and the digest. `hours` defaults to 24. Examples: `/linkedin`, `/linkedin 48`, `/linkedin 24 2` |
+| `/indeed [days] [pages]` | Indeed lane only (`--only indeed`). `days` ∈ 1/3/7/14, default 1. Examples: `/indeed`, `/indeed 3`, `/indeed 1 2` |
 | `/indeed_ok` | Resume Indeed after human verification (also: inline **Continue** button) |
 
 **Per-source progress:** each lane sends two short Telegram notes — scrape done (matching started) with the run's card counts, then matching done with a matcher outcome line (new on Tracker / already stored / below cut-off). Indeed and LinkedIn do not wait for each other to start matching. The counts come from `src/scrapers/run_summary.py`: the scraper prints one `RUN_SUMMARY {json}` line at exit (cards read; skipped as title excluded / AI-unrelated title / already stored / card not loaded; opened → saved / non-English JD / detail timeout), and `pnpm pipeline scrape` formats it (`packages/pipeline/src/scrape-summary.ts`). Numbers only, no links.
@@ -313,7 +313,7 @@ flowchart TD
 | Empty / incomplete / non-English JD | Code (`assess_job_description` + `is_non_english_job_detail`) — no API call |
 | Job labels and hard fails | Model (`MATCH_JOB_MODEL`, default `gpt-5.4-mini`), rules in [`matching_rules.md`](./matching_rules.md). Every hard fail and German requirement must quote the posting |
 | What a label does | Code (`score_job`). Only `backend_language_ask = required_non_js` fails on backend; `implied_non_js` is −1. Duties like "lead a squad / lead projects" → `lead_or_above` (−3) |
-| Company business / markets | Model with web search (`MATCH_COMPANY_MODEL`), cached per normalised company name in MongoDB `company_profiles`. Only for jobs that passed layer 1 |
+| Company business / markets | Model with web search (`MATCH_COMPANY_MODEL`), cached per normalised company name in the `company_profiles` table. Only for jobs that passed layer 1 |
 | Final score | Code, `MATCH_WEIGHTS` in `src/core/config.py`. Tune preferences there, not in prompts |
 | Tracker cut-off | `MATCH_THRESHOLD` (`.env`, default 7.0) and `MATCH_BLOCKED_COMPANIES` (case-insensitive) |
 
@@ -323,7 +323,7 @@ flowchart TD
 
 If the OpenAI account runs out of credits, matching stops and the remaining jobs stay without `matched_at` for the next run.
 
-Already-scored jobs are not rematched automatically. To re-score one: Unmatched **Can Apply** → Tracker **Re-run AI**, or clear `matched_at` on that `jobs` row and run `ai_matcher.py`.
+Already-scored jobs are not rematched automatically. To re-score one: Unmatched **Can Apply** → Tracker **Re-run AI**, or clear the job's analysis and run `pnpm pipeline match`.
 
 ---
 
@@ -374,24 +374,18 @@ job_scraper/
 │   ├── job_sources.md           # every way jobs come in + API sources / ATS setup
 │   ├── user_profile.md          # resume / profile
 │   ├── images/                  # README screenshots / GIFs
-│   ├── deployment/              # Render setup
 │   └── archive/testing/         # past one-off test / verification reports
 ├── pyproject.toml               # `pip install -e .` → src/ packages are importable (no sys.path edits)
-├── src/                         # layers, top → bottom: web / CLI → services → scrapers, matching, sources → core
-│   ├── core/                    # bottom layer: never imports scrapers / services / web / tg (tests/test_architecture.py)
+├── src/                         # Python: browser scrapers + Telegram bot only. Layers: CLI / tg → services → scrapers → core
+│   ├── core/                    # bottom layer: never imports scrapers / services / tg
 │   │   ├── paths.py             # PROJECT_ROOT (config/, logs/ … are found from here)
 │   │   ├── config.py            # keywords, title blacklist, platform URLs
-│   │   ├── db_mongo.py          # Mongo facade (`from core.db_mongo import …`)
-│   │   ├── mongo/               # Mongo implementation (not flat mongo_*.py siblings)
-│   │   │   ├── client.py        # connection pool, indexes
-│   │   │   ├── jobs.py          # scrape-store CRUD + matcher write-back
-│   │   │   ├── lookup.py        # known-job lookup + timeout review
-│   │   │   └── tracker.py       # unmatched list, application counts, heatmap
-│   │   ├── applied_location.py  # Germany + Remote bubble labels (no Mongo)
+│   │   ├── db_mongo.py          # scraper save functions; old name kept, re-exports pg_store
+│   │   ├── pg_store.py          # scrapers write jobs / timeouts / stats to Postgres
 │   │   ├── job_url.py           # Log Job URL parse / Indeed jk= + job-id variants / stubs / replace-link fields
 │   │   ├── title_gate.py        # pre-click title gate: blacklist → auto-pass → AI title check
 │   │   ├── jd_quality.py        # is a scraped JD empty / incomplete / ok to match?
-│   │   ├── language.py          # Lingua English-only gate (optional import: not on Render)
+│   │   ├── language.py          # Lingua English-only gate
 │   │   ├── text.py              # strip_html
 │   │   ├── browser.py           # debug-Chrome CDP connect + Playwright page helpers (no Playwright import)
 │   │   ├── indeed_meta.py       # Indeed company / location header parsing, rating-chip guard
@@ -401,7 +395,7 @@ job_scraper/
 │   │   ├── challenge_wait.py    # Indeed captcha detect + auto-continue / Telegram resume
 │   │   ├── content_wait.py      # Fetch details: settle + wait for a click, Telegram when it worked
 │   │   └── cli.py               # shared --keywords / --max-pages / --hours / --days options
-│   ├── services/                # workflows shared by web + CLI; import-safe on Render
+│   ├── services/                # shared helpers for the scrapers
 │   │   └── browser_session.py   # lazy Playwright + first debug-Chrome tab
 │   └── tg/                      # Telegram — package is not named `telegram` (would shadow python-telegram-bot)
 │       ├── bot.py               # Bot: commands in (/jobs, /linkedin, /indeed, /indeed_ok)

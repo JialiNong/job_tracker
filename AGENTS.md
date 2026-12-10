@@ -45,4 +45,4 @@ When tests run: while editing, only the package you touched; on `git commit`, `.
 
 ## More
 
-Funnel and gates: `.agents/skills/job-scraper/SKILL.md` and `docs/architecture.md` (some diagrams still show the Flask/Mongo era — prefer this file and `README.md` for entry points). Matching rules: `docs/matching_rules.md`.
+Funnel and gates: `.agents/skills/job-scraper/SKILL.md` and `docs/architecture.md` (some matcher diagrams still use Mongo-era names such as `matched_jobs` — prefer this file and `README.md` for entry points). Matching rules: `docs/matching_rules.md`.

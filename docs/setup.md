@@ -98,7 +98,7 @@ All commands and flags: [pipeline.md](./pipeline.md). Raise `MATCH_THRESHOLD` fo
 
 The Next.js app is covered by **Vitest unit tests** (`apps/web/test`, `packages/*/test`) and **Playwright e2e** (`tests/e2e`, against Next.js + the local test Postgres). Run the suite for the area you changed, not the whole tree.
 
-Python unit tests under `tests/test_*.py` belong to the old Flask app, except the **page scrapers** (`./scripts/run_tests.sh scrape`).
+Python unit tests under `tests/test_*.py` cover the browser scrapers, the scraper Postgres store and the Telegram bot (`./scripts/run_tests.sh scrape`).
 
 ```bash
 ./scripts/run_tests.sh              # list suites

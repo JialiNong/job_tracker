@@ -113,7 +113,7 @@ The LinkedIn / Indeed lane cannot run there (it needs your logged-in Chrome and 
 
    | Secret | Value | Required |
    |--------|-------|----------|
-   | `MONGO_URI` | same as `.env` | yes |
+   | `DATABASE_URL` | the Neon connection string (same as Vercel) | yes |
    | `OPENAI_API_KEY` | same as `.env` | yes |
    | `USER_PROFILE_MD` | the full contents of `docs/user_profile.md` (your CV; gitignored, so the runner needs it as a secret) | yes |
    | `TELEGRAM_BOT_TOKEN` | bot token from @BotFather (same as `.env`) | for Telegram |
@@ -123,8 +123,7 @@ The LinkedIn / Indeed lane cannot run there (it needs your logged-in Chrome and 
    | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | from developer.adzuna.com (**paid**: 25 trial calls, then £8/month) | optional: only if you also add `adzuna` to the run's sources |
    | `AI_MODEL`, `MATCH_THRESHOLD` | same as `.env` | optional |
 
-3. **MongoDB Atlas → Network Access**: GitHub runners have changing IPs, so `0.0.0.0/0` must be allowed. Render already needs this, so it is probably already set.
-4. Run it once by hand (**Run workflow**) and check the Telegram summary.
+3. Run it once by hand (**Run workflow**) and check the Telegram summary.
 
 ### Registration summary
 
@@ -207,4 +206,4 @@ Some `to.indeed.com` links (from the Indeed connector) redirect to an encrypted 
 
 Local runs use the same HTTP endpoint: `POST /api/agent/jobs` with `AGENT_API_TOKEN` (see [`setup.md`](./setup.md)).
 
-The HTTP shape and token setup: [`setup.md`](./setup.md) (`AGENT_API_TOKEN`) and the docstring on `api_agent_jobs` in `src/web/routes/log_job.py`.
+The HTTP shape and token setup: [`setup.md`](./setup.md) (`AGENT_API_TOKEN`) and the header comment of `apps/web/src/server/agent.ts`.

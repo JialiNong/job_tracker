@@ -2,7 +2,7 @@
 Debug-Chrome (CDP) connection and small Playwright page helpers.
 
 Never imports Playwright itself: callers pass in the Playwright instance,
-page or locator, so importing this module is safe on Render.
+page or locator, so importing this module needs no Playwright install.
 """
 import json
 import random

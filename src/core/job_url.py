@@ -313,7 +313,7 @@ def replacement_link_fields(raw_url: str) -> tuple[dict | None, str | None]:
     Parse a pasted replacement URL into Tracker identity fields.
 
     Returns ({link, source, job_id, posting_key?}, None) or (None, error).
-    Expand Indeed short links the same way Log Job does. Does not write Mongo.
+    Expand Indeed short links the same way Log Job does. Writes nothing.
     """
     url = expand_short_job_url(normalize_pasted_job_url(raw_url))
     if not url:

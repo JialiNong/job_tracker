@@ -1,7 +1,7 @@
 """
-Tracker workflows shared by the web app and the command line.
+Helpers shared by the scraper command lines.
 
-Layering: web / CLI → services → scrapers + matching → core.
-Importing any module here must work on Render (no Playwright, OpenAI or
-Lingua installed): those are imported inside the functions that need them.
+Layering: CLI / tg → services → scrapers → core.
+Importing any module here must work without Playwright, OpenAI or Lingua
+installed: those are imported inside the functions that need them.
 """

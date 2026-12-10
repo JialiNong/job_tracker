@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run the tests that belong to one area of the Next.js app (unit + e2e).
 #
-# Suites follow the pages / features, not the old Flask tree. Python unit
-# tests are only in `scrape` (the LinkedIn / Indeed browser scrapers).
+# Suites follow the pages / features. Python unit tests are only in
+# `scrape` (the LinkedIn / Indeed browser scrapers).
 #
 #   ./scripts/run_tests.sh                 list suites
 #   ./scripts/run_tests.sh tracker         Jobs list, cards, timeline, filters, Overview
@@ -13,7 +13,7 @@
 #   ./scripts/run_tests.sh matching        AI matcher (packages/matching + Run AI e2e)
 #   ./scripts/run_tests.sh scrape          Sources + Python page scrapers
 #   ./scripts/run_tests.sh ui              Display helpers + every page loads
-#   ./scripts/run_tests.sh unit            Every Vitest suite (no e2e, no Flask)
+#   ./scripts/run_tests.sh unit            Every Vitest suite (no e2e)
 #   ./scripts/run_tests.sh e2e             Every browser e2e test (Next.js)
 #
 # Extra args after the suite go to that runner (e.g. ./scripts/run_tests.sh fetch -v).
@@ -34,7 +34,7 @@ Suites — change one area, run that suite (Vitest unit + the matching e2e):
   matching     AI matcher, JD quality, Run AI
   scrape       API / ATS sources (packages/pipeline) + Python page scrapers
   ui           Display helpers + every page loads
-  unit         All Vitest packages + apps/web (no e2e, no Flask)
+  unit         All Vitest packages + apps/web (no e2e)
   e2e          All browser e2e tests against Next.js (./scripts/run_e2e_next.sh)
 
 E2E files (tests/e2e/test_*_e2e.py), grouped by page:

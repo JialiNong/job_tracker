@@ -1,6 +1,5 @@
-// The Flask app's stylesheets and images stay the single source until the
-// cutover: copy them into public/static before dev / build. public/static is
-// git-ignored.
+// The stylesheets and images live in the repo-root static/ folder: copy them
+// into public/static before dev / build. public/static is git-ignored.
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

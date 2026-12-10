@@ -30,7 +30,7 @@ You are a read-only security reviewer for a **personal** job tracker (single-use
 | Chrome / CDP | Closing the user’s Chrome; exposing port 9222; Playwright imported into the Vercel web bundle |
 | Vercel vs local | Bundling Lingua into the serverless function; a new import that breaks Run AI’s “runs locally” path |
 
-Flask + Mongo is fallback only. Do not require Flask `@login_required` on the live app; the live gate is `apps/web/src/middleware.ts`.
+The auth gate is `apps/web/src/middleware.ts` (Flask + Mongo have been removed).
 
 ## Do not flag as Must-fix
 
