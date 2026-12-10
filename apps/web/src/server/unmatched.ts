@@ -6,7 +6,7 @@
  * "Can Apply" used to copy the whole posting into matched_jobs; now the card
  * simply points at the same posting, so the AI result is shared, not copied.
  */
-import { berlinDayBounds, LINK_ONLY_ANALYSIS, now as clockNow, serializeJob } from "@tracker/core";
+import { berlinDayBounds, LINK_ONLY_ANALYSIS, normalizeTechStack, now as clockNow, serializeJob } from "@tracker/core";
 import type { Prisma, PrismaClient } from "@tracker/db/client";
 import { newRecordId } from "./ids";
 import { matchThreshold } from "./stats";
@@ -25,7 +25,7 @@ type PostingRow = Omit<Prisma.JobGetPayload<{ include: typeof POSTING_INCLUDE }>
 function serializePosting(job: PostingRow) {
   const a = job.currentAnalysis;
   const details = (a?.details ?? {}) as Record<string, unknown>;
-  return serializeJob({
+  const card = serializeJob({
     _id: job.id, job_id: job.externalId, source: job.source, link: job.link, title: job.title,
     company: job.company, location: job.location, applicants: job.applicants,
     // Found by the pipeline: API sources vs the scrapers (an agent push is tagged separately)
@@ -40,6 +40,7 @@ function serializePosting(job: PostingRow) {
       company_profile: profileFields(a.company),
     } : job.analysisState === "pending" ? { ...LINK_ONLY_ANALYSIS } : {}),
   });
+  return { ...card, tech_stack: normalizeTechStack(job.techStack) };
 }
 
 function belowCutoff(): Prisma.JobWhereInput {

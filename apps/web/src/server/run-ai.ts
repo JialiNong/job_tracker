@@ -18,7 +18,7 @@ import {
   type LlmClient, OutOfCreditsError, assessJobDescription, createOpenAiClient,
   evaluate, inferJobMetadata, modelSettings, stripHtml, toAnalysis,
 } from "@tracker/matching";
-import { prismaCompanyCache, profileKeyOf, saveAnalysis } from "@tracker/pipeline/analysis-store";
+import { fillTechStackFromJd, prismaCompanyCache, profileKeyOf, saveAnalysis } from "@tracker/pipeline/analysis-store";
 import { loadMatchingDocs } from "@tracker/pipeline/docs";
 import { matchThreshold } from "./stats";
 
@@ -119,6 +119,7 @@ export async function runAiOnCard(prisma: PrismaClient, cardId: string, client?:
     await prisma.$transaction((tx) => saveAnalysis(tx, {
       jobId: job.id, analysis, model, trigger: "run_ai", profileKey: profileKeyOf(analysis, identity.company), jobFields: identity,
     }));
+    await fillTechStackFromJd(prisma, job.id, identity.title, job.description);
     const gate = analysis.match_gate;
     say(gate !== "scored" ? `Stopped at the ${gate} gate; AI scoring was not run` : `AI score ${analysis.match_score}/10 saved`);
     return {

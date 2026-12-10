@@ -1,5 +1,6 @@
 /** One Unmatched card: the row, and the details panel with "Can apply" when expanded. */
 import { Breakdown, ScoreParts } from "@/components/tracker/card/AiResult";
+import { RowStack } from "@/components/list/RowStack";
 import { ScoreRing } from "@/components/tracker/card/ScoreRing";
 import type { UnmatchedJob } from "@/lib/pages/api";
 import {
@@ -90,11 +91,13 @@ export function UnmatchedCard({ job, expanded, flash, onToggle, onClose, onMark 
             <Location job={job} />
             <Via job={job} />
             <span className="row-applicants" title={applicants.title} hidden={!applicants.label}>{applicants.label}</span>
+            <RowStack stack={job.tech_stack} where="sub" />
           </div>
         </div>
         <div className="row-meta">
           <GatePill gate={gate} />
           <AgentAlso job={job} />
+          <RowStack stack={job.tech_stack} where="meta" />
           <Channel job={job} />
           <span className={canApply ? "status-pill s-watchlist" : "status-pill s-unmatched"}>{canApply ? "Can Apply" : "Unmatched"}</span>
           {job.link ? (

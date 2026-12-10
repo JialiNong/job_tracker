@@ -9,6 +9,7 @@ export * from "./applied-location.js";
 export * from "./flow.js";
 export * from "./journey.js";
 export * from "./stacks.js";
+export * from "./tech-stack.js";
 export * from "./pyregex.js";
 export * from "./company-key.js";
 export * from "./company-match.js";

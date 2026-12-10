@@ -20,6 +20,12 @@ export interface CompanyProfile {
   is_recruiter_for_other_company?: boolean;
 }
 
+/** Main stack for the card row: from the agent's push, else read from the JD. */
+export interface TechStack {
+  frontend: string[];
+  backend: string[];
+}
+
 export interface HistoryItem {
   _id: string;
   title: string;
@@ -65,6 +71,7 @@ export interface Job {
   details_missing: boolean;
   can_fetch_details: boolean;
   application_timeline: TimelineItem[];
+  tech_stack?: TechStack;
   company_history?: HistoryItem[];
   company_history_total?: number;
 }

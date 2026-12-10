@@ -4,9 +4,9 @@
  * job_analyses row per run with the posting pointing at the latest
  * (docs/pg-schema.md D2, D4, D13).
  */
-import { companyKey, now as clockNow } from "@tracker/core";
-import type { Prisma, PrismaClient } from "@tracker/db/client";
-import type { Analysis, CompanyCache } from "@tracker/matching";
+import { companyKey, now as clockNow, techStackFromText } from "@tracker/core";
+import { Prisma, type PrismaClient } from "@tracker/db/client";
+import { type Analysis, type CompanyCache, stripHtml } from "@tracker/matching";
 
 /** company_profiles as the matcher's cache, keyed by companyKey(). */
 export function prismaCompanyCache(prisma: PrismaClient): CompanyCache {
@@ -47,6 +47,25 @@ export interface SaveAnalysisInput {
   state?: "done" | "failed";
   /** Identity fields to write with it (a filled-in title, a cleaned location). */
   jobFields?: { title?: string; company?: string; location?: string };
+}
+
+/**
+ * Fill jobs.tech_stack from the JD a match just read, when it is still empty
+ * (an agent's push wins; a stored stack is never changed). Call it after the
+ * analysis transaction: it is display-only, so a failure must not undo the
+ * AI result, and it fails open.
+ */
+export async function fillTechStackFromJd(prisma: PrismaClient, jobId: string, title: string, description: string) {
+  const stack = techStackFromText(`${title}\n${stripHtml(description)}`);
+  if (!stack.frontend.length && !stack.backend.length) return;
+  try {
+    await prisma.job.updateMany({
+      where: { id: jobId, techStack: { equals: Prisma.DbNull } },
+      data: { techStack: stack as unknown as Prisma.InputJsonValue },
+    });
+  } catch (err) {
+    console.error("could not store tech_stack", err);
+  }
 }
 
 /** One job_analyses row (columns + details, same split as the migration) and the posting pointed at it. */

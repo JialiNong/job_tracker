@@ -126,6 +126,9 @@ model Job {
   agentRecommendedBy   String?   @map("agent_recommended_by")
   agentRecommendedAt   DateTime? @map("agent_recommended_at") @db.Timestamptz(3)
   agentRecommendReason String?   @map("agent_recommend_reason")
+  // Main stack shown on the card row ({frontend: [], backend: []}): an agent's push
+  // or read from the JD at match time, whichever writes first; never overwritten
+  techStack            Json?     @map("tech_stack")
 
   application Application?
 

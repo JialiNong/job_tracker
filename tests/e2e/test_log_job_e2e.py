@@ -155,3 +155,24 @@ class LogJobE2E(E2ECase):
         self.assertEqual(ok.status, 200, ok.text())
         self.assertEqual(ok.json()["saved"], 1)
         self.assertIsNotNone(self.store.tracker_job_by_job_id("4500000001"))
+
+    def test_agent_api_tech_stack_shows_on_card_and_is_not_overwritten(self):
+        url = "https://www.linkedin.com/jobs/view/4500000002/"
+        api = self.ctx.request
+        headers = {"Authorization": f"Bearer {AGENT_TOKEN}"}
+        first = {"url": url, "title": "Frontend Engineer", "company": "Acme",
+                 "tech_stack": {"frontend": ["React", "Next.js"], "backend": "Node.js, Java"}}
+        ok = api.post(self.base + "/api/agent/jobs", data={"jobs": [first]}, headers=headers)
+        self.assertEqual(ok.status, 200, ok.text())
+        saved = wait_for(lambda: self.store.tracker_job_by_job_id("4500000002"), "agent job saved")
+        stack = {"frontend": ["React", "Next.js"], "backend": ["Node.js", "Java"]}
+        self.assertEqual(self.api_job(saved["_id"]).get("tech_stack"), stack)
+
+        again = {**first, "tech_stack": {"frontend": ["Vue"], "backend": ["Go"]}}
+        second = api.post(self.base + "/api/agent/jobs", data={"jobs": [again]}, headers=headers)
+        self.assertEqual(second.status, 200, second.text())
+        self.assertEqual(self.api_job(saved["_id"]).get("tech_stack"), stack)
+
+        self.page.goto(self.base + "/")
+        row = self.page.locator(f"#card-{saved['_id']} .row-meta .row-stack")
+        expect(row).to_have_text("React · Next.js · Node.js · Java")
