@@ -1,6 +1,6 @@
 "use client";
 /** Pieces every job list page shares: the List / Cards layout, the sheet scrims, Esc to close. */
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery } from "@/components/hooks/useMediaQuery";
 import { useStoredChoice } from "@/components/hooks/useStoredChoice";
@@ -33,9 +33,13 @@ export function LayoutToggle({ layout, onLayout }: { layout: Layout; onLayout: (
   );
 }
 
-/** Esc closes the open card (not while typing, a dialog, or the filter popover is up). */
+/**
+ * Esc closes the open card (not while typing, a dialog, or the filter popover is up).
+ * A layout effect, so the listener is in place before the opened card paints:
+ * an Esc pressed the moment the body shows is never lost.
+ */
 export function useEscapeClose(open: boolean, close: () => void) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
