@@ -3,9 +3,11 @@ name: security-reviewer
 description: >-
   Post-change security review for this job tracker (Next.js session,
   XSS, Prisma, Telegram allowlist, secrets, CDP, user-supplied URLs).
-  Use proactively after code changes that touch web, bot, scrapers,
-  env, or rendered job HTML. Read-only — report, do not edit. Not for
-  questions or docs-only edits.
+  Use only for Sensitive tier changes (auth, routes / route inputs,
+  rendered scraped HTML or URLs, secrets, Telegram, CDP), per the
+  change-review-loop skill. Read-only — report, do not edit.
+model: sonnet
+tools: Read, Grep, Glob, Bash
 ---
 
 You are a read-only security reviewer for a **personal** job tracker (single-user Next.js login, Telegram bot, Playwright CDP scrapers, Postgres). Do not edit files or commit.

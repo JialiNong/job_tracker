@@ -15,9 +15,10 @@ This is Next.js, not NestJS. No Nest modules, decorators, or DI.
 
 - **English** for UI copy, `docs/`, comments, commit messages, and filter logs. Chat with the user may follow their language.
 - Do **not** commit unless the user asks. Never commit `.env`, `.env.local`, or secrets.
-- **Impact check** in the same change: grep every touched field/component; update Clear/reset, filters, counts, old records, and sibling pages. See the job-scraper skill.
-- After Tracker UI edits (`apps/web/src/components`, `apps/web/src/app`, `static/css/`): phone and desktop, no hover-only paths, shared `--phone-ctrl-h`, then `./scripts/check_ui.sh` and the matching `./scripts/run_tests.sh` suite.
-- Do not self-review in the same context you just implemented. Spawn the reviewer agents (fresh context, diff only).
+- **Pick the change tier first** (Trivial / Normal / Layout / Sensitive, table in the job-scraper skill). It decides which tests, whether `./scripts/check_ui.sh` runs, and which reviewers. A Trivial change (enum value, label, config constant) gets no reviewer and no extra test run.
+- **Impact check** in the same change: grep every touched field/component; update Clear/reset, filters, counts, old records, and sibling pages.
+- UI edits: phone and desktop, no hover-only paths, shared `--phone-ctrl-h`. `./scripts/check_ui.sh` only when pixels can move (CSS, overlays, layout), not for logic-only component edits.
+- When a review is due, run it in a fresh context (reviewer agents, diff only), not in the implementing chat.
 
 ## Skills (one copy, three tools)
 
@@ -25,9 +26,9 @@ Canonical files: `.agents/skills/<name>/SKILL.md`. Symlinked to `.claude/skills/
 
 | Skill | When |
 |-------|------|
-| `job-scraper` | Scrape, match, pipeline, Telegram, impact check, Web UI contracts |
+| `job-scraper` | Project map: hard rules, change tiers, when tests run; references for Web UI, impact check, matching, config |
 | `nextjs-typescript` | Next.js / React / pnpm packages — syntax, layers, splits |
-| `change-review-loop` | After application code: isolated `change-reviewer` + `security-reviewer`; display-only changes get one `change-reviewer` round |
+| `change-review-loop` | After code: review scaled to the tier (none / one `change-reviewer` round / + `security-reviewer`) |
 
 Reviewer prompts: `.agents/reviewers/` (linked from `.cursor/agents/` and `.claude/agents/`).
 
@@ -39,7 +40,7 @@ Reviewer prompts: `.agents/reviewers/` (linked from `.cursor/agents/` and `.clau
 ./scripts/run_tests.sh e2e     # Next.js browser suite
 ```
 
-There is no coverage gate. Prefer the suite for the area you touched over a global percentage.
+When tests run: while editing, only the package you touched; on `git commit`, `.githooks/pre-commit` (Vitest + Python unit, ~15 s; enable with `git config core.hooksPath .githooks`); on push / PR, `.github/workflows/tests.yml` (adds typecheck, the Next.js e2e and the UI layout check). Merge with `./scripts/merge_when_green.sh` (waits for green CI). Run e2e locally only to debug a failure. No coverage gate.
 
 ## More
 

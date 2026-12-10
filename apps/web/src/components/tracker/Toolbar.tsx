@@ -1,7 +1,7 @@
 "use client";
 /** Search (with company chips), the Filters popover, and the list toggles above the job list. */
 import { useEffect, useRef, useState } from "react";
-import { type Layout, LayoutToggle } from "@/components/list/listChrome";
+import { FilterScrim, type Layout, LayoutToggle } from "@/components/list/listChrome";
 import { type Filters, changedFilterCount } from "./filters";
 
 export type { Layout };
@@ -122,6 +122,7 @@ function FilterPopover({ filters, onChange }: { filters: Filters; onChange: (pat
       >
         {changed ? `Filters (${changed})` : "Filters"}
       </button>
+      <FilterScrim open={open} />
       <div className="pop" id="filterPop" hidden={!open}>
         {SELECTS.map((s) => (
           <label key={s.key}>{s.label}

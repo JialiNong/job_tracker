@@ -36,6 +36,10 @@ Only when the trigger is **Commit + push** (or the user explicitly asks to push)
 2. `git push -u origin HEAD` (or plain `git push` if upstream exists).
 3. Reply in English with branch name, commit subject, and whether push succeeded.
 
+## Merge workflow
+
+When the user asks to merge (or "ship" includes merging to main): from the feature branch, run `./scripts/merge_when_green.sh`. It pushes, waits for the branch's `Tests` CI run, and merges into `main` only when green, then leaves the checkout on `main`. If CI fails, report the failing job (`gh run view <id> --log-failed`) and fix it; do not merge around it.
+
 ## Safety
 
 - No force push to `main`/`master`; warn if asked.

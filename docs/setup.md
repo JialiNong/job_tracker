@@ -156,7 +156,7 @@ The Python app (`src/web`, `templates/`, `static/`) and its MongoDB scripts stay
 | Demo database for screenshots (Flask + Mongo, legacy) | `python3 scripts/db/seed_demo.py`, then `DATABASE_NAME=job_scraper_demo ./scripts/start_ui_demo.sh` |
 | Public Next.js demo (Postgres `tracker_demo`) | `pnpm db demo:seed` against a `*_demo` URL, then `./scripts/start_web_demo.sh` — see [deploy.md §7](deploy.md) |
 
-The Claude Code Stop hook (`scripts/e2e_hook.sh`) runs Vitest, the Python page-scraper tests, and the Next.js e2e suite when `apps/web`, `packages/*`, `src/scrapers`, or `tests` change.
+When tests run: the git pre-commit hook (`.githooks/pre-commit`, enable once with `git config core.hooksPath .githooks`) runs Vitest and the Python page-scraper tests for staged changes. `.github/workflows/tests.yml` runs typecheck, Vitest, the Python tests, the Next.js e2e suite and the UI layout check (`./scripts/check_ui.sh`) on every push and PR. `./scripts/merge_when_green.sh` merges a branch into `main` only after that run is green.
 
 README images go in `docs/images/`: `tracker-flow.gif`, `tracker-desktop.jpg`, `match-detail.png`, `tracker-phone.jpg`.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-UI chrome check — layout and overlay contracts, not MongoDB.
+UI chrome check — layout and overlay contracts, not database writes.
 
 A different layer from tests/e2e (those click through the app and assert
 database writes). This script opens phone + desktop viewports and checks
@@ -9,12 +9,11 @@ screen and close the way a person expects. Selecting a filter that
 searches should dismiss the pop; Custom Time / Custom Score keep it
 open, and those extra fields must stay inside the panel.
 
-Does not read or write the real Tracker database. Starts a throwaway
-mongod + server (same isolation as E2E).
+Runs against the Next.js app on the throwaway tracker_test Postgres
+(the same server and store as the e2e suite). Never the real database.
 
 Usage:
-  ./scripts/check_ui.sh
-  python3 tests/ui/check_tracker_chrome.py
+  ./scripts/check_ui.sh        boots Next.js, then runs this file
 """
 from __future__ import annotations
 
@@ -30,11 +29,8 @@ sys.path.insert(0, str(ROOT / "tests" / "e2e"))
 from harness import (  # noqa: E402
     PASSWORD,
     USERNAME,
-    Mongo,
-    Server,
-    find_mongod,
+    Stack,
     launch_browser,
-    seed,
 )
 
 try:
@@ -101,8 +97,7 @@ def js_metrics(page):
           || document.getElementById('customScoreGroup').classList.contains('hidden-filter'),
         customDateInPop: (() => {
           const group = document.getElementById('customDateGroup');
-          const from = document.getElementById('dateFrom');
-          const to = document.getElementById('dateTo');
+          const [from, to] = group ? group.querySelectorAll('input') : [];
           if (!pop || pop.hidden || !group || group.classList.contains('hidden-filter')) return null;
           const pb = pop.getBoundingClientRect();
           const inside = (el) => {
@@ -117,8 +112,7 @@ def js_metrics(page):
         })(),
         customScoreInPop: (() => {
           const group = document.getElementById('customScoreGroup');
-          const lo = document.getElementById('scoreMin');
-          const hi = document.getElementById('scoreMax');
+          const [lo, hi] = group ? group.querySelectorAll('input') : [];
           if (!pop || pop.hidden || !group || group.classList.contains('hidden-filter')) return null;
           const pb = pop.getBoundingClientRect();
           const inside = (el) => {
@@ -312,8 +306,8 @@ def check_funnel_rail(page, run: Runner, prefix: str, expect_h: int):
               not page.locator('.stat-chip[data-status="active"]').is_visible())
     page.wait_for_function(
         """() => {
-          const interview = document.getElementById('fp-interview');
-          const offer = document.getElementById('fp-offer');
+          const interview = document.querySelector('#railBar .seg-interview > .seg-label .funnel-pct');
+          const offer = document.querySelector('#railBar .seg-offer > .seg-label .funnel-pct');
           return !!(interview && offer
             && interview.textContent.includes('of applied')
             && offer.textContent.includes('of applied'));
@@ -322,8 +316,8 @@ def check_funnel_rail(page, run: Runner, prefix: str, expect_h: int):
     )
     rates = page.evaluate(
         """() => ({
-          interview: document.getElementById('fp-interview').textContent,
-          offer: document.getElementById('fp-offer').textContent,
+          interview: document.querySelector('#railBar .seg-interview > .seg-label .funnel-pct').textContent,
+          offer: document.querySelector('#railBar .seg-offer > .seg-label .funnel-pct').textContent,
         })"""
     )
     run.check(f"{prefix}: Got interview rate is of applied",
@@ -537,6 +531,15 @@ def run_phone(page, base, run: Runner):
     run.check("phone details: scrim + scroll lock",
               m["lock"] and not m["panelScrimHidden"],
               f"lock={m['lock']} scrimHidden={m['panelScrimHidden']}")
+    # Filters over the details sheet: closing Filters must not unlock the page
+    page.evaluate("document.getElementById('filterBtn').click()")
+    page.wait_for_timeout(150)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+    stacked = js_metrics(page)
+    run.check("phone details: page stays locked after Filters closes over it",
+              stacked["popHidden"] and stacked["lock"] and stacked["expanded"],
+              f"popHidden={stacked['popHidden']} lock={stacked['lock']} expanded={stacked['expanded']}")
     run.check("phone details: mask band above the sheet",
               m["bodyTop"] not in (None, "0px", "auto"),
               f"top={m['bodyTop']}")
@@ -669,14 +672,14 @@ def run_desktop(page, base, run: Runner):
               f"pos={m['popPos']} scrimHidden={m['filterScrimHidden']} lock={m['lock']}")
 
     page.locator(".brand").click()
-    page.wait_for_timeout(150)
+    wait_cards(page)
     m = js_metrics(page)
     run.check("desktop filters: click outside closes", m["popHidden"],
               f"hidden={m['popHidden']}")
 
     check_filter_select_closes(page, run, "desktop")
     page.locator(".brand").click()
-    page.wait_for_timeout(150)
+    wait_cards(page)
 
     m = js_metrics(page)
     run.shot(page, "desktop-list.png")
@@ -851,8 +854,8 @@ def main():
     if sync_playwright is None:
         print("FAIL: playwright is not installed")
         return 1
-    if find_mongod() is None:
-        print("FAIL: mongod is not installed")
+    if not os.getenv("E2E_BASE_URL") or not os.getenv("E2E_STORE"):
+        print("FAIL: run through ./scripts/check_ui.sh (it boots Next.js on tracker_test)")
         return 1
 
     out = Path(os.environ.get("UI_CHECK_OUT") or os.path.join(tempfile.gettempdir(), "job-ui-chrome"))
@@ -860,39 +863,36 @@ def main():
     run = Runner(out)
     print(f"UI chrome check  screenshots → {out}")
 
-    mongo = Mongo()
+    stack = Stack()
     try:
-        seed(mongo.db)
-        server = Server(mongo.uri)
-        try:
-            with sync_playwright() as pw:
-                browser = launch_browser(pw)
-                state = login_state(browser, server.base)
+        stack.store.seed()
+        base = stack.base
+        with sync_playwright() as pw:
+            browser = launch_browser(pw)
+            state = login_state(browser, base)
 
-                print("phone")
-                ctx, page, err = new_page(browser, state, phone=True)
-                try:
-                    run_phone(page, server.base, run)
-                    run.check("phone: no JS errors", not err, "; ".join(err))
-                except PlaywrightTimeout as exc:
-                    run.check("phone: run finished", False, str(exc).split("\n")[0])
-                finally:
-                    ctx.close()
+            print("phone")
+            ctx, page, err = new_page(browser, state, phone=True)
+            try:
+                run_phone(page, base, run)
+                run.check("phone: no JS errors", not err, "; ".join(err))
+            except PlaywrightTimeout as exc:
+                run.check("phone: run finished", False, str(exc).split("\n")[0])
+            finally:
+                ctx.close()
 
-                print("desktop")
-                ctx, page, err = new_page(browser, state, phone=False)
-                try:
-                    run_desktop(page, server.base, run)
-                    run.check("desktop: no JS errors", not err, "; ".join(err))
-                except PlaywrightTimeout as exc:
-                    run.check("desktop: run finished", False, str(exc).split("\n")[0])
-                finally:
-                    ctx.close()
-                browser.close()
-        finally:
-            server.stop()
+            print("desktop")
+            ctx, page, err = new_page(browser, state, phone=False)
+            try:
+                run_desktop(page, base, run)
+                run.check("desktop: no JS errors", not err, "; ".join(err))
+            except PlaywrightTimeout as exc:
+                run.check("desktop: run finished", False, str(exc).split("\n")[0])
+            finally:
+                ctx.close()
+            browser.close()
     finally:
-        mongo.stop()
+        stack.stop()
 
     print()
     print(f"{len(run.passed)} passed, {len(run.failed)} failed")

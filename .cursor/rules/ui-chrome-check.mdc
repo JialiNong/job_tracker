@@ -1,17 +1,12 @@
 ---
-description: After Tracker UI edits, run the overlay/layout chrome check (not E2E)
-globs: templates/**,static/css/**,static/js/**,apps/web/src/components/**,apps/web/src/app/**
+description: Layout tier only — run the overlay/layout chrome check when pixels can move
+globs: templates/**,static/css/**,static/js/**
 ---
 
-# UI chrome check (different layer from E2E)
+# UI chrome check (Layout tier only)
 
-`tests/e2e` asserts Postgres after clicks against Next.js. That is the wrong trigger for CSS, overlays, phone layout, or select styling.
+`./scripts/check_ui.sh` checks phone + desktop overlay and layout contracts (Filters sheet, details drawer, select styling, batch bar) and saves screenshots, against the Next.js app. It is not E2E. CI runs it on every push; run it locally while iterating on layout.
 
-When you edit Tracker React (`apps/web/src/components`, `apps/web/src/app`) or `static/css` / `static/js`, **before finishing**:
+Run it when the change can move pixels: `static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, or React ids/classes the CSS targets. Do **not** run it for logic-only component edits (an enum value, a label, a field shown in an existing slot).
 
-1. Run `./scripts/check_ui.sh`
-2. If it fails, fix the UI and re-run
-3. Glance at the screenshots it prints (`/tmp/job-ui-chrome/`) for visual misses the asserts cannot catch
-4. In the final report, say that the UI chrome check passed (or what failed and how you fixed it)
-
-Do not add these overlay checks to `tests/e2e`. Do not skip the script because you already clicked around once in a browser.
+When you run it: fix failures and re-run, glance at the screenshots (`/tmp/job-ui-chrome/`), and mention the result in the final report. Details: `.agents/skills/job-scraper/references/web-ui.md`.

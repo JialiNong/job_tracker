@@ -1,0 +1,110 @@
+# Tests on every push and PR: typecheck, Vitest, Python scraper unit tests,
+# Next.js e2e, and the phone + desktop UI layout check.
+#
+# This is the full gate. Locally, the pre-commit hook (.githooks/pre-commit)
+# runs only the fast unit tests. Merge to main after this run is green.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.9-alpine
+        env:
+          POSTGRES_USER: tracker
+          POSTGRES_PASSWORD: tracker
+          POSTGRES_DB: tracker_test
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U tracker -d tracker_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TZ: UTC
+      PYTHON: python
+      DATABASE_URL: postgresql://tracker:tracker@127.0.0.1:54329/tracker_test
+      DIRECT_DATABASE_URL: postgresql://tracker:tracker@127.0.0.1:54329/tracker_test
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          pip install -r requirements-dev.txt
+          pip install --no-deps -e .
+          python -m playwright install --with-deps chromium
+
+      - name: Migrate test database
+        run: pnpm --silent db migrate:deploy
+
+      - name: Typecheck
+        run: pnpm -r --if-present typecheck
+
+      - name: Vitest
+        run: pnpm -r --if-present test
+
+      - name: Python scraper unit tests
+        working-directory: tests
+        run: >-
+          python -m unittest
+          test_scrape_job_page_cli test_job_page_generic test_content_wait
+          test_title_gate test_manual_linkedin_scrape
+
+      # Test-only credentials: they match tests/e2e/harness.py, not production.
+      - name: Write apps/web/.env.contract
+        run: |
+          python - <<'EOF'
+          import bcrypt, secrets
+          h = bcrypt.hashpw(b"e2e-password", bcrypt.gensalt(4)).decode()
+          url = "postgresql://tracker:tracker@127.0.0.1:54329/tracker_test"
+          open("apps/web/.env.contract", "w").write(
+              f"DATABASE_URL={url}\nDIRECT_DATABASE_URL={url}\n"
+              f"SESSION_SECRET={secrets.token_hex(32)}\n"
+              "TRACKER_USERNAME=e2e\n"
+              # Single quotes: the file is sourced, and $2b$04$… would expand
+              f"TRACKER_PASSWORD_HASH='{h}'\n"
+              "AGENT_API_TOKEN=e2e-agent-token\n"
+              "MATCH_THRESHOLD=7.0\n"
+          )
+          EOF
+
+      - name: Next.js e2e
+        run: ./scripts/run_e2e_next.sh
+
+      - name: UI layout check (phone + desktop)
+        env:
+          UI_CHECK_OUT: /tmp/job-ui-chrome
+        run: ./scripts/check_ui.sh
+
+      - name: Upload logs and UI screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure
+          path: |
+            /tmp/tracker_next_e2e_*.log
+            /tmp/job-ui-chrome/
+          if-no-files-found: ignore

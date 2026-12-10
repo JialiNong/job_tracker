@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Pre-commit: fast unit tests only (~15 s). E2E runs in CI on push.
+#   Enable once per clone:  git config core.hooksPath .githooks
+#   Skip in an emergency:   git commit --no-verify
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 0
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+PYTHON="${PYTHON:-/opt/miniconda3/bin/python3}"
+LOG="${TMPDIR:-/tmp}/precommit_vitest.log"
+fail=0
+
+if echo "$staged" | grep -qE '^(apps/web|packages)/'; then
+  echo "pre-commit: vitest (all packages)"
+  pnpm -r --if-present --silent test >"$LOG" 2>&1 || {
+    fail=1; tail -40 "$LOG"; echo "Full log: $LOG"; }
+fi
+
+if echo "$staged" | grep -qE '^(src/|tests/test_)'; then
+  echo "pre-commit: python scraper unit tests"
+  (cd tests && "$PYTHON" -m unittest -q \
+      test_scrape_job_page_cli test_job_page_generic test_content_wait \
+      test_title_gate test_manual_linkedin_scrape) || fail=1
+fi
+
+[ "$fail" -eq 0 ] || { echo "pre-commit: tests failed (git commit --no-verify to skip)"; exit 1; }

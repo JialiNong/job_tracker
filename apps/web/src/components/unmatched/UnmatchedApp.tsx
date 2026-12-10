@@ -7,7 +7,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useQueryParams } from "@/components/hooks/useQueryParams";
-import { LayoutToggle, PanelScrim, useEscapeClose, useLayout } from "@/components/list/listChrome";
+import { FilterScrim, LayoutToggle, PanelScrim, useEscapeClose, useLayout } from "@/components/list/listChrome";
 import { PageSide } from "@/components/shell/PageNav";
 import { useToast } from "@/components/ui/Toast";
 import { type UnmatchedJob, type UnmatchedPage, pagesApi } from "@/lib/pages/api";
@@ -296,6 +296,7 @@ function FilterPopover({ changed, onPick, closeOn, children }: {
       >
         {changed ? `Filters (${changed})` : "Filters"}
       </button>
+      <FilterScrim open={open} />
       <div className="pop" id="filterPop" hidden={!open}>{children(pick)}</div>
     </div>
   );

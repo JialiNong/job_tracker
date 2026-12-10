@@ -1,15 +1,15 @@
 ---
-description: After code changes, run change-reviewer + security-reviewer (max 2 rounds)
+description: After code changes, review scaled to the change tier
 alwaysApply: true
 ---
 
 # Change review loop
 
-After you **implement** a feature or bugfix, do not stop at the impact check. Run the loop in [`.agents/skills/change-review-loop/SKILL.md`](../../.agents/skills/change-review-loop/SKILL.md). Reviewers must run in a **fresh context** (diff only), not in the implementing chat.
+Pick the change tier first (table in `.agents/skills/job-scraper/SKILL.md`), then follow [`.agents/skills/change-review-loop/SKILL.md`](../../.agents/skills/change-review-loop/SKILL.md):
 
-1. Parent stays the coding agent (do not spawn a second implementer).
-2. In parallel: `change-reviewer` (edge cases, tests, splits) and `security-reviewer` (auth, XSS, Prisma, Telegram, secrets, CDP).
-3. Fix **Must-fix** only; list Should-fix; drop Skip.
-4. Re-review at most **one** extra round (max 2 total). Then stop.
+- **Trivial** (enum value, label, config constant, small plain logic): no review.
+- **Normal**: one `change-reviewer` round.
+- **Layout**: one `change-reviewer` round only if overlay / sheet / drawer structure changed.
+- **Sensitive** (auth, routes or route inputs, rendered scraped HTML / URLs, secrets, Telegram, CDP): `change-reviewer` + `security-reviewer`, max 2 rounds.
 
-Skip the loop for questions, docs-only (`docs/**`, README, `AGENTS.md`, skills), user “don’t review”, or commit/push with no new code. If the user also asked to ship, finish this loop **before** commit.
+Reviewers run in a fresh context (diff only). Fix Must-fix; list Should-fix; drop Skip. Skip review for questions, docs-only, or commit/push with no new code.
