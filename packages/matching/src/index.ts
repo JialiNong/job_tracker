@@ -6,6 +6,7 @@ export * from "./text.js";
 export * from "./weights.js";
 export { scrubBulletLocation } from "./location.js";
 export * from "./evaluate.js";
+export * from "./eval.js";
 export * from "./llm.js";
 export * from "./schemas.js";
 export { pyRound1 } from "./py.js";

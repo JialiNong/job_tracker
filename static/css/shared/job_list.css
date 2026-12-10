@@ -207,18 +207,10 @@
 .row-sub .row-applicants:empty,
 .row-sub .row-applicants[hidden] { display: none; }
 .card-company .row-loc { flex: 0 1 auto; max-width: 100%; }
-/* Main tech stack: a quiet pill (muted like "via LinkedIn"), before the channel
-   chip on wide rows; under the company on narrow rows and in Cards layout */
-.row-stack {
-  display: inline-block; flex: 0 1 auto; min-width: 0; max-width: 100%;
-  padding: 2px 7px; border-radius: 6px;
-  background: var(--surface2); color: var(--muted);
-  font-size: .68rem; font-weight: 500; line-height: 1.5;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  vertical-align: middle;
-}
-.row-meta .row-stack { max-width: 22em; }
-.row-sub .rs-sub { display: none; }
+/* Main tech stack: right after the location, same pill look (.row-loc below
+   sets the shared look). On wide rows it shrinks with an ellipsis before the
+   location does; narrow rows move it to the next line when it does not fit. */
+.row-sub .row-stack { flex: 0 1 auto; min-width: 6em; max-width: 26em; }
 .row-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 /* Rows size themselves by their own width, not the viewport: the same width
@@ -236,17 +228,18 @@
 @container jobrow (max-width: 720px) {
   .row-meta > :not(.status-pill):not(.row-open):not(.status-row) { display: none; }
   .row-sub .row-via, .row-sub .row-seen { display: none; }
-  /* row-meta keeps only the status here: the stack moves under the company */
-  /* Phones cannot hover a clipped pill: the stack gets its own line and wraps */
-  .row-sub .rs-sub { display: block; flex: 0 0 100%; width: fit-content; white-space: normal; }
-  .row-sub:has(> .rs-sub) { flex-wrap: wrap; row-gap: 4px; }
+  /* The line wraps, so a short stack stays next to the location and a long
+     one takes the next line, one line high with an ellipsis */
+  .row-sub .row-stack { flex: 0 1 auto; max-width: 100%; }
+  .row-sub:has(> .row-stack) { flex-wrap: wrap; row-gap: 4px; }
   /* Two lines, so two jobs with the same long prefix can still be told apart */
   .row-title {
     white-space: normal;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   }
 }
-.row-loc {
+.row-loc,
+.row-stack {
   display: inline-block;
   max-width: 100%;
   padding: 2px 8px;
@@ -566,7 +559,7 @@
 .job-grid.layout-cards .card-row .row-applicants,
 .job-grid.layout-cards .card-row .row-highlights,
 .job-grid.layout-cards .card-row .row-meta { display: none; }
-.job-grid.layout-cards .row-sub .rs-sub { display: inline-block; white-space: normal; }
+.job-grid.layout-cards .row-sub .row-stack { display: inline-block; flex: 0 1 auto; max-width: 100%; white-space: normal; }
 .job-grid.layout-cards .row-sub {
   white-space: normal;
   flex-wrap: wrap;

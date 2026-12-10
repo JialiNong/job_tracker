@@ -1042,6 +1042,17 @@
   color: var(--text);
 }
 .agent-push-banner.has-error strong { color: var(--danger); }
+/* Phone-only fold: the title becomes a ▸ toggle (rendered on phones only),
+   like the Tailor CV heading. Problems (fix the link / not saved) stay
+   visible when folded. */
+.apb-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--phone-ctrl-h); margin-block: -6px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.apb-chevron { color: var(--muted); font-size: .8rem; transition: transform .15s ease; }
+.apb-toggle[aria-expanded="true"] .apb-chevron { transform: rotate(90deg); }
+.agent-push-banner.is-folded .apb-block:not(.apb-warn) { display: none; }
 
 /* Tailor CV: under the AI match, same panel look; the answer reads like notes */
 .cv-tailor {
@@ -1051,6 +1062,12 @@
 }
 .cv-tailor-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .cv-tailor-head .btn-tailor { margin-left: auto; }
+.cv-tailor-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.cv-tailor-chevron { color: var(--muted); font-size: .8rem; transition: transform .15s ease; }
+.cv-tailor.is-open .cv-tailor-chevron { transform: rotate(90deg); }
 .cv-tailor-meta, .cv-tailor-hint, .cv-note { color: var(--muted); font-size: .8rem; }
 .cv-tailor-hint { margin: 0; }
 .cv-tailor-body { display: flex; flex-direction: column; gap: 12px; font-size: .86rem; line-height: 1.5; }
@@ -1069,4 +1086,5 @@
   .cv-copy { flex-direction: column; }
   .cv-copy .btn-save { align-self: flex-start; min-height: var(--phone-ctrl-h); }
   .cv-tailor-head .btn-tailor { margin-left: 0; min-height: var(--phone-ctrl-h); }
+  .cv-tailor-toggle { min-height: var(--phone-ctrl-h); }
 }

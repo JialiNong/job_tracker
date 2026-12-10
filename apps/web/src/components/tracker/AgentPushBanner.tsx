@@ -6,8 +6,13 @@
  * (with the matcher's score), waiting for the matcher, in Timeouts. Each job
  * links to the posting and opens its card. Hidden when no agent pushed today;
  * the server only returns today's rows, so it clears at midnight.
+ * On phones the title is a ▸ toggle that folds the lists away (remembered per
+ * browser); the summary line and any problems (fix the link / not saved)
+ * stay. Desktop always shows everything.
  */
 import type { ReactNode } from "react";
+import { useMediaQuery } from "@/components/hooks/useMediaQuery";
+import { useStoredChoice } from "@/components/hooks/useStoredChoice";
 import { GATE_LABELS, RECOMMENDED_BY_LABEL } from "@/lib/tracker/format";
 import { useAgentPushes } from "@/lib/tracker/queries";
 import type { AgentPushesToday } from "@/lib/tracker/types";
@@ -64,8 +69,13 @@ function JobLine({ title, company, url, openPath, extra }: {
   );
 }
 
+const FOLD_OPTIONS = ["open", "closed"] as const;
+
 export function AgentPushBanner() {
   const { data, error } = useAgentPushes();
+  const [fold, setFold] = useStoredChoice("tracker.agentPushFold", "open", FOLD_OPTIONS);
+  // Same breakpoint as the phone CSS; desktop keeps a plain title and never folds
+  const phone = useMediaQuery("(max-width: 760px)");
   if (error) {
     return (
       <section className="agent-push-banner has-error" role="alert">
@@ -77,20 +87,23 @@ export function AgentPushBanner() {
   if (!data || !data.agents.length) return null;
   const problems = data.failures.length + data.needs_link.length;
   const sample = !!data.sample;
+  const title = sample ? "Sample agent pushes (demo)" : problems ? "Agent push needs a look" : "Agent pushes today";
 
   return (
     <section
-      className={`agent-push-banner${problems ? " has-problems" : ""}${sample ? " is-sample" : ""}`}
+      className={`agent-push-banner${problems ? " has-problems" : ""}${sample ? " is-sample" : ""}${phone && fold === "closed" ? " is-folded" : ""}`}
       aria-label={sample ? "Sample agent pushes (demo)" : "Today's agent pushes"}
     >
       <div className="apb-summary">
-        <strong>
-          {sample
-            ? "Sample agent pushes (demo)"
-            : problems
-              ? "Agent push needs a look"
-              : "Agent pushes today"}
-        </strong>
+        {phone ? (
+          <button
+            type="button" className="apb-toggle" aria-expanded={fold === "open"}
+            onClick={() => setFold(fold === "open" ? "closed" : "open")}
+          >
+            <span className="apb-chevron" aria-hidden="true">▸</span>
+            <strong>{title}</strong>
+          </button>
+        ) : <strong>{title}</strong>}
         {sample ? (
           <span className="apb-sample">Fictional summary — live agent ingest is off on this demo</span>
         ) : null}
