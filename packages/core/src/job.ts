@@ -20,6 +20,11 @@ const ORIGINS = ["pipeline", "manual", "agent", "api"];
 export const IDENTITY_FIELDS = ["title", "company", "location"];
 export const LINK_ONLY_TITLE_PREFIX = "(Link only)";
 
+/** A title saved from the URL alone ("(Link only) …"), not a real one. */
+export function isLinkOnlyTitle(title: unknown): boolean {
+  return String(title ?? "").trim().startsWith(LINK_ONLY_TITLE_PREFIX);
+}
+
 export function normalizeRecommendedBy(value: unknown): string {
   const key = String(value ?? "").trim().toLowerCase();
   return AGENTS.includes(key) ? key : "";
@@ -48,7 +53,7 @@ export function inferOrigin(job: Record<string, unknown>): string {
 export function jobMissingDetails(job: Record<string, unknown>): boolean {
   const hasDescription = String(job.description ?? "").trim() !== "";
   if (job.details_fetched_at && hasDescription) return false;
-  if (String(job.title ?? "").trim().startsWith(LINK_ONLY_TITLE_PREFIX)) return true;
+  if (isLinkOnlyTitle(job.title)) return true;
   if (job.details_fetched_at) return false;
   if ("description" in job) return !hasDescription;
   if (job.ai_pending) return true;

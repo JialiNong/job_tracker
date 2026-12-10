@@ -37,6 +37,8 @@ export interface LinkOnlyOptions {
    * redirect is blocked); the card is fixed later with Replace posting link.
    */
   pinnedId?: { source: string; jobId: string };
+  /** Scrape & log: Fetch details and Run AI run after this save (only the log wording changes). */
+  scrapeAfter?: boolean;
 }
 
 export interface LinkOnlyResult {
@@ -99,7 +101,10 @@ export async function saveLinkOnly(prisma: PrismaClient, urls: string[], opts: L
   const rec = normalizeRecommendedBy(opts.recommendedBy);
   const reason = normalizeRecommendReason(opts.recommendReason);
   const country = normalizeCountry(opts.country);
-  log(`Link-only save: ${urls.length} URL(s) as ${opts.status === "applied" ? "applied" : "Not Applied"} (no scrape, no AI)`);
+  const as = opts.status === "applied" ? "applied" : "Not Applied";
+  log(opts.scrapeAfter
+    ? `Saving ${urls.length} URL(s) as ${as}; scrape and AI follow`
+    : `Link-only save: ${urls.length} URL(s) as ${as} (no scrape, no AI)`);
 
   for (const [i, raw] of urls.entries()) {
     const url = normalizePastedJobUrl(raw);
@@ -165,7 +170,7 @@ export async function saveLinkOnly(prisma: PrismaClient, urls: string[], opts: L
           },
         });
       });
-      log(`  Saved to the Tracker (${applied ? "applied" : "Not Applied"}, AI pending)`);
+      log(`  Saved to the Tracker (${applied ? "applied" : "Not Applied"}${opts.scrapeAfter ? "" : ", AI pending"})`);
       result.ok.push(url);
     } catch (err) {
       log(`  Failed to save: ${(err as Error).message}`);

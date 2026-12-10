@@ -7,7 +7,9 @@ scripts/run_e2e_next.sh), so the test exercises the real route, child process,
 JSON contract and Postgres write without opening Chrome or any website.
 Same output contract: one JSON line on stdout, noise on stderr.
 
-A URL containing "scrape-fails" answers like a failed scrape.
+A URL containing "scrape-fails" answers like a failed scrape, "no-title" like a
+generic site where no title / company is found, "short-jd" with a description
+too short to match on.
 """
 import json
 import sys
@@ -26,7 +28,12 @@ print(f"  fake scraper opening {url}", file=sys.stderr)
 if "scrape-fails" in url:
     print(json.dumps({"ok": False, "error": "E2E fake scrape failure"}))
     sys.exit(1)
+title, company, description = TITLE, COMPANY, DESCRIPTION
+if "no-title" in url:
+    title, company = "", ""
+if "short-jd" in url:
+    description = "E2E short description. Backend engineer, Node.js and TypeScript, Hamburg."
 print(json.dumps({"ok": True, "job": {
-    "title": TITLE, "company": COMPANY, "location": LOCATION,
-    "description": DESCRIPTION, "applicants": "12 applicants", "link": url,
+    "title": title, "company": company, "location": LOCATION,
+    "description": description, "applicants": "12 applicants", "link": url,
 }}))

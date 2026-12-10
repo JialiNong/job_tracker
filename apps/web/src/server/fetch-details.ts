@@ -16,7 +16,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import { LINK_ONLY_TITLE_PREFIX, canFetchDetails, normalizeLink, now as clockNow } from "@tracker/core";
+import { canFetchDetails, isLinkOnlyTitle, normalizeLink, now as clockNow } from "@tracker/core";
 import type { Prisma, PrismaClient } from "@tracker/db/client";
 import { type LlmClient, assessJobDescription, createOpenAiClient, inferJobMetadata, modelSettings, stripHtml } from "@tracker/matching";
 
@@ -148,7 +148,7 @@ export function keepManualIdentity(scraped: ScrapedJob, job: Pick<Card["job"], "
   for (const f of IDENTITY) {
     const current = job[f].trim();
     if (job.manualFields.includes(f) && current) out[f] = current;
-    else if (!out[f] && current && !current.startsWith(LINK_ONLY_TITLE_PREFIX)) out[f] = current;
+    else if (!out[f] && current && !isLinkOnlyTitle(current)) out[f] = current;
   }
   return out;
 }
@@ -191,7 +191,9 @@ export async function fetchDetailsForCard(prisma: PrismaClient, cardId: string, 
     }
   }
   if (!identity.title) identity.title = job.title;
-  const quality = assessJobDescription(description, identity.title, identity.company);
+  // A "(Link only) …" placeholder is no title to match the JD against
+  const realTitle = isLinkOnlyTitle(identity.title) ? "" : identity.title;
+  const quality = assessJobDescription(description, realTitle, identity.company);
   const now = clockNow();
   await prisma.job.update({
     where: { id: job.id },

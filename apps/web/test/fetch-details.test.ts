@@ -186,6 +186,19 @@ describe("fetchDetailsForCard", () => {
     expect(data).not.toHaveProperty("recommendedBy");
   });
 
+  it("does not judge a JD against the link-only placeholder title", async () => {
+    // A generic site: the scraper finds no title / company and no model fills them
+    const { prisma, updates } = prismaFor({ id: "app-1", job: linkOnlyJob });
+    const out = await fetchDetailsForCard(prisma, "app-1", {
+      scrape: async () => ({ ok: true, job: { ...scraped, title: "", company: "" } }), llm: null,
+    });
+    expect(out.status).toBe(200);
+    const data = (updates[0] as { data: Record<string, unknown> }).data;
+    expect(data.title).toBe(linkOnlyJob.title);
+    expect(data.descriptionIncomplete).toBe(false);
+    expect(data.descriptionQuality).toBe("ok");
+  });
+
   it("keeps a user-pasted description over the scrape", async () => {
     const pasted = "User pasted the modal JD. We build backends in Node.js. ".repeat(8);
     const { prisma, updates } = prismaFor({

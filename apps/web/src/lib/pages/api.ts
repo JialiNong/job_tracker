@@ -63,6 +63,8 @@ export interface LogRun {
   done_count: number;
   fail_count: number;
   skip_count: number;
+  /** Scrape & log only: saved cards whose AI did not run (older servers omit it). */
+  ai_pending_count?: number;
 }
 
 export interface LogRequest {

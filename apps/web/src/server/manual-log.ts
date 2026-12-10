@@ -44,8 +44,10 @@ interface RunRecord {
   done_count: number;
   fail_count: number;
   skip_count: number;
+  /** Scrape & log: cards that had no AI result and still have none after the run (failed scrape, blocked JD, model error). */
+  ai_pending_count: number;
 }
-const IDLE: RunRecord = { running: false, log: [], done_count: 0, fail_count: 0, skip_count: 0 };
+const IDLE: RunRecord = { running: false, log: [], done_count: 0, fail_count: 0, skip_count: 0, ai_pending_count: 0 };
 
 async function writeRun(prisma: PrismaClient, run: RunRecord) {
   const data = run as unknown as Prisma.InputJsonValue;
@@ -184,7 +186,7 @@ async function scrapeAndLog(prisma: PrismaClient, urls: string[], opts: LinkOnly
     await writeRun(prisma, run);
   };
   try {
-    const saved = await saveLinkOnly(prisma, urls, opts);
+    const saved = await saveLinkOnly(prisma, urls, { ...opts, scrapeAfter: true });
     run.log.push(...saved.log);
     const ok = new Set(saved.ok);
     const skipped = new Set(saved.skipped);
@@ -209,6 +211,7 @@ async function scrapeAndLog(prisma: PrismaClient, urls: string[], opts: LinkOnly
         const fetched = await fetchDetailsForCard(prisma, card._id, deps.fetch);
         if (!fetched.body.ok) {
           await say(`  ❌ ${String(fetched.body.error)} — card kept, AI pending`);
+          if (aiPending) run.ai_pending_count += 1; // a scored card keeps its score
           // An existing card left unchanged counts as failed, a new one is still saved
           if (wasSkipped) { skipped.delete(url); failed.add(url); sync(); await writeRun(prisma, run); }
           continue;
@@ -222,11 +225,13 @@ async function scrapeAndLog(prisma: PrismaClient, urls: string[], opts: LinkOnly
         const gate = String(ai.body.match_gate || "");
         await say(gate && gate !== "scored" ? `  ⛔ Stopped at the ${gate} gate (not scored)` : `  ✅ AI score ${String(ai.body.match_score)}/10`);
       } else {
-        await say(`  ⚠️ AI pending: ${String(ai.body.error)}`);
+        await say(`  ⚠️ AI not run: ${String(ai.body.error)}`);
+        if (aiPending) run.ai_pending_count += 1; // a failed run keeps the previous analysis
       }
       if (wasSkipped) { skipped.delete(url); ok.add(url); sync(); }
     }
-    await say(`Done: ${ok.size} saved, ${skipped.size} skipped, ${failed.size} failed`);
+    const pending = run.ai_pending_count ? `, ${run.ai_pending_count} still AI pending` : "";
+    await say(`Done: ${ok.size} saved, ${skipped.size} skipped, ${failed.size} failed${pending}`);
   } catch (err) {
     run.log.push(`Fatal error: ${(err as Error).message}`);
   } finally {
@@ -243,5 +248,6 @@ export async function manualLogStatus(prisma: PrismaClient, since: string | null
   return {
     running: run.running, log: run.log.slice(start), log_total: run.log.length,
     done_count: run.done_count, fail_count: run.fail_count, skip_count: run.skip_count,
+    ai_pending_count: run.ai_pending_count,
   };
 }
