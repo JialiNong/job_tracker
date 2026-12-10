@@ -10,6 +10,7 @@
     "db:down": "docker compose down",
     "db": "pnpm --filter @tracker/db",
     "pipeline": "pnpm --filter @tracker/pipeline",
+    "matching": "pnpm --filter @tracker/matching",
     "lint": "eslint apps/web/src packages/*/src"
   },
   "devDependencies": {

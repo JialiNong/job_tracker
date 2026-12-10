@@ -11,6 +11,8 @@
   },
   "scripts": {
     "match": "tsx src/cli/match.ts",
+    "discover-ats": "tsx src/cli/discover-ats.ts",
+    "eval": "tsx src/cli/eval-matcher.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sources": "tsx src/cli/sources.ts",
