@@ -1,7 +1,6 @@
 /**
  * The TypeScript rules against the Python answers in
- * tests/contract/rule_cases.json (regenerate with
- * `python3 tests/contract/build_rule_cases.py`).
+ * tests/contract/rule_cases.json (a frozen snapshot).
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
