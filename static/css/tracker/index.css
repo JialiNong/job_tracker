@@ -213,7 +213,7 @@ body:has(.batch-fetch-bar.select-mode) .toast { bottom: 96px; }
 .job-grid.layout-compact .card-select-wrap { top: 14px; left: 8px; }
 .job-grid.select-mode.layout-compact .card.has-fetch-select .card-row { padding-left: 42px; }
 .job-grid.layout-compact .card.fetch-selected:not(.expanded) { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-.btn-fetch-details:disabled { opacity: .45; pointer-events: none; }
+.btn-fetch-details:disabled, .btn-tailor:disabled { opacity: .45; pointer-events: none; }
 
 /* ── List layout: the open card's body becomes a details panel ── */
 .panel-close { display: none; }

@@ -30,7 +30,7 @@ export function CvTailor({ job }: { job: Job }) {
       <div className="cv-tailor-head">
         <span className="panel-heading">Tailor CV</span>
         {tailoring ? <span className="cv-tailor-meta">{tailoring.generated_at.slice(0, 10)}</span> : null}
-        <button type="button" className="btn-fetch-details btn-tailor" disabled={run.isPending || stored.isLoading} onClick={() => run.mutate(undefined)}>
+        <button type="button" className="btn-tailor" disabled={run.isPending || stored.isLoading} onClick={() => run.mutate(undefined)}>
           {run.isPending ? "⏳ Tailoring…" : tailoring ? "Re-tailor" : "Tailor CV to this job"}
         </button>
       </div>
