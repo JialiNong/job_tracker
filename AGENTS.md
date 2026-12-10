@@ -38,9 +38,10 @@ Reviewer prompts: `.agents/reviewers/` (linked from `.cursor/agents/` and `.clau
 ./scripts/run_tests.sh tracker|fetch|unmatched|timeouts|log-job|matching|scrape|ui
 ./scripts/run_tests.sh unit    # Vitest only
 ./scripts/run_tests.sh e2e     # Next.js browser suite
+pnpm lint                      # ESLint (React Compiler, hooks, layer imports)
 ```
 
-When tests run: while editing, only the package you touched; on `git commit`, `.githooks/pre-commit` (Vitest + Python unit, ~15 s; enable with `git config core.hooksPath .githooks`); on push / PR, `.github/workflows/tests.yml` (adds typecheck, the Next.js e2e and the UI layout check). Merge with `./scripts/merge_when_green.sh` (waits for green CI). Run e2e locally only to debug a failure. No coverage gate.
+When tests run: while editing, only the package you touched; on `git commit`, `.githooks/pre-commit` (ESLint on staged files, Vitest, Python unit, ~15 s; enable with `git config core.hooksPath .githooks`); on push / PR, `.github/workflows/tests.yml` (adds full lint, typecheck, the Next.js e2e and the UI layout check). Merge with `./scripts/merge_when_green.sh` (waits for green CI). Run e2e locally only to debug a failure. No coverage gate.
 
 ## More
 

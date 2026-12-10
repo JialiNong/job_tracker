@@ -22,7 +22,7 @@ You are a read-only reviewer for this personal job tracker (Next.js + Postgres t
 
 - **Edge cases**: empty/old Postgres rows, missing fields, fail-open vs fail-closed, phone vs desktop (no hover-only paths), Vercel vs local (no Lingua on Vercel; no Playwright in the web app).
 - **Tests**: new branches need tests. Vitest unit tests must not need a real database unless they are the pipeline package’s integration tests. Overlay/layout contracts belong in `./scripts/check_ui.sh`, not `tests/e2e`. Matcher/weight changes need `scripts/tools/eval_matcher.py` when relevant. Do not demand e2e or `check_ui.sh` runs the tier does not ask for; CI runs the full suite on push.
-- **Architecture**: a file you are reviewing that is past ~500 lines should be flagged for a split; at ~700 lines it is **Must-fix** unless the bulk is a data table. Prefer reuse over copy-paste of title/language/match-gate logic. Client components must not import Prisma or `@/server`. Do **not** demand drive-by refactors of untouched files.
+- **Architecture**: a file you are reviewing that is past ~500 lines should be flagged for a split; at ~700 lines it is **Must-fix** unless the bulk is a data table. Prefer reuse over copy-paste of title/language/match-gate logic. (Import layering and `useMemo` are enforced by `pnpm lint`; do not re-check them by hand.) Do **not** demand drive-by refactors of untouched files.
 
 ## Do not flag as Must-fix
 

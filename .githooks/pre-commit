@@ -18,6 +18,13 @@ if echo "$staged" | grep -qE '^(apps/web|packages)/'; then
     fail=1; tail -40 "$LOG"; echo "Full log: $LOG"; }
 fi
 
+lint_files=$(echo "$staged" | grep -E '^(apps/web/src|packages/[^/]+/src)/.*\.(ts|tsx)$' || true)
+if [ -n "$lint_files" ]; then
+  echo "pre-commit: eslint (staged files)"
+  # shellcheck disable=SC2086
+  pnpm exec eslint $lint_files || fail=1
+fi
+
 if echo "$staged" | grep -qE '^(src/|tests/test_)'; then
   echo "pre-commit: python scraper unit tests"
   (cd tests && "$PYTHON" -m unittest -q \
