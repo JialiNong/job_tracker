@@ -170,8 +170,9 @@ def js_metrics(page):
           };
         })(),
         panelOrder: [...document.querySelectorAll(
-          '.card.expanded .card-split-match > .company-history, .card.expanded .card-split-match > .progress-panel, .card.expanded .card-split-match > .recommend-reason, .card.expanded .card-split-match > .ai-local, .card.expanded .card-split-match > .job-description'
+          '.card.expanded .card-split-match > .company-history, .card.expanded .card-split-match > .progress-panel, .card.expanded .card-split-match > .card-actions-row, .card.expanded .card-split-match > .recommend-reason, .card.expanded .card-split-match > .ai-local, .card.expanded .card-split-match > .job-description'
         )].map(el => el.className.split(/\\s+/)[0]),
+        panelApplied: !!document.querySelector('.card.expanded .card-actions-row .btn-applied'),
         summaryClamp: (() => {
           const el = document.querySelector('.card.expanded .ai-local-lead .card-summary');
           if (!el) return null;
@@ -733,10 +734,12 @@ def run_desktop(page, base, run: Runner):
               summary_unclamped(m.get("summaryClamp")),
               f"clamp={m.get('summaryClamp')}")
     order = m.get("panelOrder") or []
-    run.check("desktop details: progress before AI, description last",
-              "progress-panel" in order and "ai-local" in order and "job-description" in order
-              and order.index("progress-panel") < order.index("ai-local") < order.index("job-description"),
-              f"order={order}")
+    # Not applied: AI match → Apply row → progress; applied: progress → View posting row → AI
+    want = (["progress-panel", "card-actions-row", "ai-local"] if m.get("panelApplied")
+            else ["ai-local", "card-actions-row", "progress-panel"]) + ["job-description"]
+    run.check("desktop details: AI first before applying, progress first after, description last",
+              all(k in order for k in want) and [order.index(k) for k in want] == sorted(order.index(k) for k in want),
+              f"applied={m.get('panelApplied')} order={order}")
     ap = m.get("applicantInProgress") or {}
     run.check("desktop details: LinkedIn applicant # sits above notes in progress",
               ap.get("inPanel") and ap.get("apBeforeNotes") and not ap.get("inTrack"),

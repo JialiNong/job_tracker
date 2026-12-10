@@ -272,7 +272,10 @@ async function timeoutAddedKeys(prisma: PrismaClient, rows: FullRow[]): Promise<
 
 async function serializePage(prisma: PrismaClient, ids: string[], all: LightCard[]) {
   if (!ids.length) return [];
-  const rows = await prisma.application.findMany({ where: { id: { in: ids } }, include: FULL_INCLUDE });
+  const rows = await prisma.application.findMany({
+    where: { id: { in: ids } }, include: FULL_INCLUDE,
+    omit: { cvTailoring: true }, // lazy-loaded via /api/jobs/<id>/tailor-cv
+  });
   const byId = new Map(rows.map((r) => [r.id, r]));
   const ordered = ids.map((id) => byId.get(id)).filter((r): r is FullRow => !!r);
   const fromTimeout = await timeoutAddedKeys(prisma, ordered);

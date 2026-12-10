@@ -8,6 +8,7 @@ import { requireEnv } from "./env.js";
 import { prisma } from "@tracker/db/client";
 import { createOpenAiClient, modelSettings } from "@tracker/matching";
 import { loadMatchingDocs } from "../docs.js";
+import { backfillTechStacks } from "../analysis-store.js";
 import { matchNewJobs } from "../match.js";
 
 const SOURCES = ["indeed", "linkedin", "arbeitnow", "arbeitsagentur", "adzuna", "ats"];
@@ -46,6 +47,12 @@ try {
     client: await createOpenAiClient(apiKey), cv, rules, settings, threshold, source: values.source, limit,
   });
   process.exitCode = summary.stoppedReason ? 3 : 0;
+  // Regex only, no AI: stacks for JDs stored without a match (display-only, fail open)
+  try {
+    console.log(`Tech stack backfill: read ${await backfillTechStacks(prisma)} stored JD(s)`);
+  } catch (err) {
+    console.error("Tech stack backfill failed", err);
+  }
 } finally {
   await prisma.$disconnect();
 }

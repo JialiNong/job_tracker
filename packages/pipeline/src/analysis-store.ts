@@ -50,21 +50,57 @@ export interface SaveAnalysisInput {
 }
 
 /**
- * Fill jobs.tech_stack from the JD a match just read, when it is still empty
- * (an agent's push wins; a stored stack is never changed). Call it after the
- * analysis transaction: it is display-only, so a failure must not undo the
- * AI result, and it fails open.
+ * jobs.tech_stack is "unfilled" while it is null or the empty stack. The
+ * empty stack marks a JD that was read and named nothing, so the backfill
+ * does not read it again every day, and a later writer (an agent's push, a
+ * pasted JD) may still fill it. A stored non-empty stack is never changed.
+ */
+const EMPTY_STACK = { frontend: [], backend: [] };
+export const TECH_STACK_UNFILLED = {
+  OR: [{ techStack: { equals: Prisma.DbNull } }, { techStack: { equals: EMPTY_STACK } }],
+} satisfies Prisma.JobWhereInput;
+
+/**
+ * Fill jobs.tech_stack from a JD that was just stored or read (AI match, Fetch
+ * details, a pasted JD, the backfill) when it is still unfilled. Call it after
+ * the write it follows: it is display-only, so a failure must not undo that
+ * write, and it fails open.
  */
 export async function fillTechStackFromJd(prisma: PrismaClient, jobId: string, title: string, description: string) {
+  if (!description.trim()) return;
   const stack = techStackFromText(`${title}\n${stripHtml(description)}`);
-  if (!stack.frontend.length && !stack.backend.length) return;
+  const empty = !stack.frontend.length && !stack.backend.length;
   try {
     await prisma.job.updateMany({
-      where: { id: jobId, techStack: { equals: Prisma.DbNull } },
-      data: { techStack: stack as unknown as Prisma.InputJsonValue },
+      // An empty result only marks a never-read row; it never replaces anything
+      where: empty ? { id: jobId, techStack: { equals: Prisma.DbNull } } : { id: jobId, ...TECH_STACK_UNFILLED },
+      data: { techStack: (empty ? EMPTY_STACK : stack) as unknown as Prisma.InputJsonValue },
     });
   } catch (err) {
     console.error("could not store tech_stack", err);
+  }
+}
+
+/**
+ * Read the stack from every stored JD that was never read (rows from before
+ * the field, JDs saved without an AI run). Each row is read once: a JD that
+ * names nothing gets the empty stack. Returns how many rows it read.
+ */
+export async function backfillTechStacks(prisma: PrismaClient, batch = 200): Promise<number> {
+  let read = 0;
+  let after = "";
+  // Walk by id: a row that stays null (whitespace-only JD, a failed write) never stalls the rest
+  for (;;) {
+    const rows = await prisma.job.findMany({
+      where: { techStack: { equals: Prisma.DbNull }, description: { not: "" }, id: { gt: after } },
+      select: { id: true, title: true, description: true },
+      orderBy: { id: "asc" },
+      take: batch,
+    });
+    for (const row of rows) await fillTechStackFromJd(prisma, row.id, row.title, row.description);
+    read += rows.length;
+    if (rows.length < batch) return read;
+    after = rows[rows.length - 1]!.id;
   }
 }
 

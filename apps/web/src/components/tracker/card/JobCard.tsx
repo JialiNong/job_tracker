@@ -16,6 +16,7 @@ import { ApplicationQa } from "./ApplicationQa";
 import { CardMeta } from "./CardMeta";
 import { CardRow } from "./CardRow";
 import { CompanyHistory } from "./CompanyHistory";
+import { CvTailor } from "./CvTailor";
 import { Description } from "./Description";
 import { Highlights } from "./Highlights";
 import { Notes } from "./Notes";
@@ -79,20 +80,21 @@ function CardBody({ job, highlights, onClose }: { job: Job; highlights: string[]
           </div>
           <CardMeta job={job} highlights={highlights} />
           <CompanyHistory job={job} />
-          <div className="progress-panel">
-            <ProgressBlock job={job} />
-            <ApplicantPosition job={job} />
-            <Notes job={job} />
-          </div>
-          <div className="card-actions-row">
-            <a className={applied ? "btn-apply btn-applied" : "btn-apply"} href={safeUrl(job.link)} target="_blank" rel="noopener">
-              {applied ? "View posting" : "Apply"}
-            </a>
-            <PipelineButtons job={job} />
-          </div>
-          <AgentReason job={job} />
-          <LocalAi job={job} />
-          <FitTags job={job} />
+          {/* Before applying, the AI match decides whether to apply: it comes first and
+              progress drops under the Apply row. After applying, progress leads again. */}
+          {/* Keyed, so a flip to applied moves the blocks without remounting them (an
+              unsaved note or the Tailor CV answer survives) */}
+          {(applied ? ["progress", "actions", "ai"] : ["ai", "actions", "progress"]).map((slot) =>
+            slot === "progress" ? <ProgressPanel key={slot} job={job} />
+            : slot === "ai" ? <AiMatch key={slot} job={job} />
+            : (
+              <div key={slot} className="card-actions-row">
+                <a className={applied ? "btn-apply btn-applied" : "btn-apply"} href={safeUrl(job.link)} target="_blank" rel="noopener">
+                  {applied ? "View posting" : "Apply"}
+                </a>
+                <PipelineButtons job={job} />
+              </div>
+            ))}
           <Description jobId={job._id} />
         </div>
         <div className="card-split-track">
@@ -105,6 +107,27 @@ function CardBody({ job, highlights, onClose }: { job: Job; highlights: string[]
         </div>
       </div>
     </div>
+  );
+}
+
+function ProgressPanel({ job }: { job: Job }) {
+  return (
+    <div className="progress-panel">
+      <ProgressBlock job={job} />
+      <ApplicantPosition job={job} />
+      <Notes job={job} />
+    </div>
+  );
+}
+
+function AiMatch({ job }: { job: Job }) {
+  return (
+    <>
+      <AgentReason job={job} />
+      <LocalAi job={job} />
+      <FitTags job={job} />
+      <CvTailor job={job} />
+    </>
   );
 }
 

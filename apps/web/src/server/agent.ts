@@ -25,6 +25,7 @@ import {
   normalizeRecommendedBy, normalizeTechStack, now as clockNow, resolveJobId, type TechStack,
 } from "@tracker/core";
 import { Prisma, type PrismaClient } from "@tracker/db/client";
+import { TECH_STACK_UNFILLED } from "@tracker/pipeline/analysis-store";
 import { type KnownJob, lookupKnownJob, openPath } from "./known-jobs";
 import { saveLinkOnly } from "./link-only";
 
@@ -85,12 +86,12 @@ function existingRow(url: string, jobId: string, hit: KnownJob) {
   };
 }
 
-/** Store the agent's stack on a posting that has none yet (never overwrites). */
+/** Store the agent's stack on a posting that has none yet (never overwrites a non-empty stack). */
 async function fillTechStack(prisma: PrismaClient, postingId: string | undefined, stack: TechStack | null) {
   if (!postingId || !stack) return;
   try {
     await prisma.job.updateMany({
-      where: { id: postingId, techStack: { equals: Prisma.DbNull } },
+      where: { id: postingId, ...TECH_STACK_UNFILLED },
       data: { techStack: stack as unknown as Prisma.InputJsonValue },
     });
   } catch (err) {

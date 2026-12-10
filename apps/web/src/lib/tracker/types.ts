@@ -132,3 +132,16 @@ export interface AgentPushesToday {
     match_score: number | null; match_gate: string; origin: string; agents: string[];
   }[];
 }
+
+/** Tailor CV answer stored on a card (StoredCvTailoring in @tracker/matching). */
+export interface CvTailoring {
+  focus: string;
+  must_haves: { requirement: string; coverage: "strong" | "partial" | "missing"; evidence: string }[];
+  summary: { text: string; why: string };
+  roles: { role: string; angle: string; lead_bullets: { text: string; reworded: boolean; why: string }[]; move_down: string[] }[];
+  business_angle: string;
+  gaps: { gap: string; suggestion: string }[];
+  other_tips: string[];
+  generated_at: string;
+  model: string;
+}

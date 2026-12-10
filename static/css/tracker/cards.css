@@ -29,7 +29,8 @@
   white-space: nowrap;
 }
 
-/* Match column: identity → company history → progress (applicant # + notes) → AI → original JD.
+/* Match column: identity → company history → AI match → Apply row → progress → original JD before
+   applying; progress (applicant # + notes) → View posting row → AI → original JD after.
    Track column: Q&A / highlights / replace link (rarely used, so last). */
 .card-split {
   display: flex;
@@ -1039,3 +1040,31 @@
   color: var(--text);
 }
 .agent-push-banner.has-error strong { color: var(--danger); }
+
+/* Tailor CV: under the AI match, same panel look; the answer reads like notes */
+.cv-tailor {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px; min-width: 0;
+}
+.cv-tailor-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.cv-tailor-head .btn-tailor { margin-left: auto; }
+.cv-tailor-meta, .cv-tailor-hint, .cv-note { color: var(--muted); font-size: .8rem; }
+.cv-tailor-hint { margin: 0; }
+.cv-tailor-body { display: flex; flex-direction: column; gap: 12px; font-size: .86rem; line-height: 1.5; }
+.cv-tailor-body p { margin: 0; }
+.cv-tailor-focus { font-weight: 600; }
+.cv-section { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cv-section-title { margin: 0; font-size: .78rem; font-weight: 700; color: var(--text); }
+.cv-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.cv-list .fit-tag { font-size: .68rem; padding: 0 7px; }
+.cv-reworded { color: var(--warning); font-size: .76rem; font-weight: 600; }
+.cv-copy { display: flex; align-items: flex-start; gap: 10px; }
+.cv-copy p { flex: 1; min-width: 0; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.cv-copy .btn-save { flex: none; }
+@media (max-width: 760px) {
+  .cv-tailor { padding: 10px; }
+  .cv-copy { flex-direction: column; }
+  .cv-copy .btn-save { align-self: flex-start; min-height: var(--phone-ctrl-h); }
+  .cv-tailor-head .btn-tailor { margin-left: 0; min-height: var(--phone-ctrl-h); }
+}

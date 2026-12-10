@@ -18,6 +18,7 @@ import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { canFetchDetails, isLinkOnlyTitle, normalizeLink, now as clockNow } from "@tracker/core";
 import type { Prisma, PrismaClient } from "@tracker/db/client";
+import { fillTechStackFromJd } from "@tracker/pipeline/analysis-store";
 import { type LlmClient, assessJobDescription, createOpenAiClient, inferJobMetadata, modelSettings, stripHtml } from "@tracker/matching";
 
 export const FETCH_DETAILS_LOCAL_ONLY =
@@ -210,5 +211,6 @@ export async function fetchDetailsForCard(prisma: PrismaClient, cardId: string, 
       updatedAt: now,
     },
   });
+  await fillTechStackFromJd(prisma, job.id, realTitle, description);
   return { status: 200, body: { ok: true, error: null, ...identity } };
 }

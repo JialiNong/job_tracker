@@ -3,7 +3,7 @@
  * the server's message on a non-2xx answer, so callers only handle one path.
  */
 import type { DayStats, SankeyData, Week } from "./overview";
-import type { AgentPushesToday, Job, JobPage, Stats, StackStats, TimelineItem } from "./types";
+import type { AgentPushesToday, CvTailoring, Job, JobPage, Stats, StackStats, TimelineItem } from "./types";
 
 export interface JourneyStep { step: string; label: string; at: string; date: string }
 export interface Journey {
@@ -93,11 +93,15 @@ export const api = {
     send<{ application_qa: { question: string; answer: string }[] }>(
       "PATCH", `/api/jobs/${id}/application-qa`, { application_qa: qa }),
   setApplicantPosition: (id: string, value: string) =>
-    send<{ applicant_position: number | null }>("PATCH", `/api/jobs/${id}/applicant-position`, { applicant_position: value }),
+    // A position saved on a Not applied card also records Applied (status + timeline come back)
+    send<{ applicant_position: number | null; status?: string; applied_at?: string | null; application_timeline?: TimelineItem[] }>(
+      "PATCH", `/api/jobs/${id}/applicant-position`, { applicant_position: value }),
   setInfo: (id: string, info: { title: string; company: string; location: string }) =>
     send("PATCH", `/api/jobs/${id}/info`, info),
   replaceLink: (id: string, link: string) =>
     send<{ unchanged: boolean }>("PATCH", `/api/jobs/${id}/link`, { link }),
+  getCvTailoring: (id: string) => request<{ tailoring: CvTailoring | null }>(`/api/jobs/${id}/tailor-cv`),
+  tailorCv: (id: string) => send<{ tailoring: CvTailoring }>("POST", `/api/jobs/${id}/tailor-cv`),
   deleteJob: (id: string) => send("DELETE", `/api/jobs/${id}`),
   batchDelete: (ids: string[]) => send<{ deleted: number; ids: string[] }>("POST", "/api/jobs/batch-delete", { ids }),
 };

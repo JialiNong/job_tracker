@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@tracker/db/client";
 import { type LlmClient, modelSettings } from "@tracker/matching";
+import { backfillTechStacks, fillTechStackFromJd } from "../src/analysis-store.js";
 import { matchNewJobs, newRecordId } from "../src/index.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -109,6 +110,29 @@ describe("matchNewJobs", () => {
     const stack = async (id: string) => (await prisma.job.findUniqueOrThrow({ where: { id }, select: { techStack: true } })).techStack;
     expect(await stack(fresh)).toEqual({ frontend: ["React", "Next.js"], backend: ["Node.js", "Java"] });
     expect(await stack(pushed)).toEqual(agentStack);
+  });
+
+  it("backfills unread JDs once; an empty read can still be filled later, a stack never changes", async () => {
+    const stack = async (id: string) => (await prisma.job.findUniqueOrThrow({ where: { id }, select: { techStack: true } })).techStack;
+    const reactJd = await addPosting("Backfill Frontend", { description: "We build with React and Node.js." });
+    const plainJd = await addPosting("Backfill Plain", { description: "A role with no framework named." });
+    const noJd = await addPosting("Backfill Link Only", { description: "" });
+    const kept = await addPosting("Backfill Kept", { description: "Vue and Go,", techStack: { frontend: ["Angular"], backend: [] } });
+
+    expect(await backfillTechStacks(prisma, 1)).toBeGreaterThanOrEqual(2); // the fixture has unread JDs too
+    expect(await stack(reactJd)).toEqual({ frontend: ["React"], backend: ["Node.js"] });
+    expect(await stack(plainJd)).toEqual({ frontend: [], backend: [] });
+    expect(await stack(noJd)).toBeNull();
+    expect(await stack(kept)).toEqual({ frontend: ["Angular"], backend: [] });
+    expect(await backfillTechStacks(prisma)).toBe(0); // every JD is read once
+
+    // A pasted JD fills the empty stack; a second JD does not replace a stored one
+    await fillTechStackFromJd(prisma, plainJd, "Backfill Plain", "Now with Svelte.");
+    expect(await stack(plainJd)).toEqual({ frontend: ["Svelte"], backend: [] });
+    await fillTechStackFromJd(prisma, plainJd, "Backfill Plain", "Angular only.");
+    await fillTechStackFromJd(prisma, reactJd, "Backfill Frontend", "Nothing here.");
+    expect(await stack(plainJd)).toEqual({ frontend: ["Svelte"], backend: [] });
+    expect(await stack(reactJd)).toEqual({ frontend: ["React"], backend: ["Node.js"] });
   });
 
   it("counts a single weak posting as belowThreshold with no new card", async () => {

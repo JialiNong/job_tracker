@@ -66,8 +66,8 @@ Columns on `job_analyses`: `match_score`, `match_gate`, `recommendation`,
 `summary`, `disqualification_reason`, `analyzed_at`. JSONB `details`:
 reasons, missing requirements, red flags, the two matched/unmatched
 breakdowns, `requirement_extract`, `job_labels`. Their shape changes with
-the prompt, and nothing queries inside them. `application_qa` is JSONB for
-the same reason. The Unmatched page filters on the latest run's score
+the prompt, and nothing queries inside them. `application_qa` and `cv_tailoring` (Tailor CV's latest answer) are JSONB
+for the same reason. The Unmatched page filters on the latest run's score
 through `current_analysis_id` (a join; ~2k rows, indexed).
 
 **D5. `applications.applied_at` stays a column next to the events. (decided)**

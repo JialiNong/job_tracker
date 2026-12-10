@@ -7,6 +7,7 @@ function prismaFor(card: {
   job: { title: string; company: string; manualFields: string[] };
 } | null) {
   const jobUpdates: unknown[] = [];
+  const stackFills: unknown[] = [];
   const tx = {
     application: {
       findUnique: async () => card,
@@ -16,8 +17,9 @@ function prismaFor(card: {
   };
   const prisma = {
     $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+    job: { updateMany: async (args: unknown) => { stackFills.push(args); return { count: 1 }; } },
   };
-  return { prisma: prisma as unknown as PrismaClient, jobUpdates };
+  return { prisma: prisma as unknown as PrismaClient, jobUpdates, stackFills };
 }
 
 const CARD = {
@@ -45,6 +47,14 @@ describe("setDescription", () => {
     expect(data.descriptionEmpty).toBe(false);
   });
 
+  it("fills the row's tech stack from the pasted JD, never over a stored stack", async () => {
+    const { prisma, stackFills } = prismaFor(CARD);
+    await setDescription(prisma, "aaaaaaaaaaaaaaaaaaaaaaaa", { description: "We build with React and Node.js." });
+    const fill = stackFills[0] as { where: Record<string, unknown>; data: { techStack: unknown } };
+    expect(fill.data.techStack).toEqual({ frontend: ["React"], backend: ["Node.js"] });
+    expect(fill.where).toMatchObject({ id: "job-1", OR: expect.any(Array) });
+  });
+
   it("clears the manual flag when the paste is empty", async () => {
     const { prisma, jobUpdates } = prismaFor({
       jobId: "job-1",
@@ -56,6 +66,12 @@ describe("setDescription", () => {
     expect(data.description).toBe("");
     expect(data.manualFields).toEqual(["company"]);
     expect(data.descriptionEmpty).toBe(true);
+  });
+
+  it("reads no stack from an empty paste", async () => {
+    const { prisma, stackFills } = prismaFor(CARD);
+    await setDescription(prisma, "aaaaaaaaaaaaaaaaaaaaaaaa", { description: "  " });
+    expect(stackFills).toEqual([]);
   });
 
   it("404s when the card is gone", async () => {

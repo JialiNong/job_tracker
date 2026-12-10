@@ -192,6 +192,7 @@ model Application {
   highlights        String[] @default([])
   applicationQa     Json     @default("[]") @map("application_qa") // [{question, answer}]
   applicantPosition Int?     @map("applicant_position")
+  cvTailoring       Json?    @map("cv_tailoring") // Tailor CV: latest StoredCvTailoring (@tracker/matching)
   country           String? // user override of the detected country
 
   recommendedBy   String? @map("recommended_by") // cursor, claude, ...

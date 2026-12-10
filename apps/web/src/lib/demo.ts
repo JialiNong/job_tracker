@@ -49,7 +49,7 @@ export function isDemoBlockedApiPath(pathname: string): boolean {
   if (DEMO_BLOCKED_API_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     return true;
   }
-  if (/^\/api\/jobs\/[^/]+\/(run-ai|fetch-details)(\/|$)/.test(pathname)) return true;
+  if (/^\/api\/jobs\/[^/]+\/(run-ai|fetch-details|tailor-cv)(\/|$)/.test(pathname)) return true;
   return false;
 }
 

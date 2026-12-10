@@ -204,7 +204,7 @@ Each job may also carry `tech_stack`, the posting's main frameworks / languages 
  "tech_stack": {"frontend": ["React", "Next.js"], "backend": ["Node.js", "Java"]}}
 ```
 
-Arrays or comma-separated strings; at most 8 items per side, 40 characters each. Send `[]` for a side the posting does not mention. Whatever is stored first stays: a later push or Run AI does not change it, so a card pushed without `tech_stack` gets one from its JD only after Fetch details + Run AI. A flat list is also accepted and each item is sorted into a side by the JD tables, but names the tables do not know are dropped there. A stack already stored on the posting is never overwritten.
+Arrays or comma-separated strings; at most 8 items per side, 40 characters each. Send `[]` for a side the posting does not mention. Whatever is stored first stays: a later push or Run AI does not change it, so a card pushed without `tech_stack` gets one from its JD once a JD is stored (Fetch details, a pasted JD, Run AI or the daily backfill). A flat list is also accepted and each item is sorted into a side by the JD tables, but names the tables do not know are dropped there. A stack already stored on the posting is never overwritten.
 
 Some `to.indeed.com` links (from the Indeed connector) redirect to an encrypted `/uie/clk` URL behind a Cloudflare challenge, so no `jk=` is ever seen. Agents should always send `title` and `company` with each job.
 

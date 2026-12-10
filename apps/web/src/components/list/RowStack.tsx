@@ -1,6 +1,6 @@
 /**
  * Main tech stack of a job row (Tracker and Unmatched): one quiet pill, frontend
- * names then backend names. From jobs.tech_stack (agent push or AI match).
+ * names then backend names. From jobs.tech_stack (agent push or a stored JD).
  * Rendered twice: in the row's right-hand meta on wide rows, under the company
  * on narrow rows and in Cards layout (job_list.css picks one).
  */

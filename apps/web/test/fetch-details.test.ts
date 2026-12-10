@@ -98,11 +98,15 @@ function prismaFor(card: {
   };
 }) {
   const updates: unknown[] = [];
+  const stackFills: unknown[] = [];
   const prisma = {
     application: { findUnique: async () => card },
-    job: { update: async (args: unknown) => { updates.push(args); } },
+    job: {
+      update: async (args: unknown) => { updates.push(args); },
+      updateMany: async (args: unknown) => { stackFills.push(args); return { count: 1 }; },
+    },
   };
-  return { prisma: prisma as unknown as PrismaClient, updates };
+  return { prisma: prisma as unknown as PrismaClient, updates, stackFills };
 }
 
 const linkOnlyJob = {
@@ -184,6 +188,14 @@ describe("fetchDetailsForCard", () => {
     expect(data).not.toHaveProperty("status");
     expect(data).not.toHaveProperty("appliedAt");
     expect(data).not.toHaveProperty("recommendedBy");
+  });
+
+  it("fills the row's tech stack from the saved JD", async () => {
+    const { prisma, stackFills } = prismaFor({ id: "app-1", job: linkOnlyJob });
+    await fetchDetailsForCard(prisma, "app-1", {
+      scrape: async () => ({ ok: true, job: { ...scraped, description: "We build with React and Node.js." } }), llm: null,
+    });
+    expect((stackFills[0] as { data: { techStack: unknown } }).data.techStack).toEqual({ frontend: ["React"], backend: ["Node.js"] });
   });
 
   it("does not judge a JD against the link-only placeholder title", async () => {

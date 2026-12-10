@@ -14,6 +14,7 @@ import {
 } from "@tracker/core";
 import { Prisma, type PrismaClient } from "@tracker/db/client";
 import { assessJobDescription } from "@tracker/matching";
+import { fillTechStackFromJd } from "@tracker/pipeline/analysis-store";
 
 /** A result the route turns into JSON + an HTTP status. */
 export type WriteResult = { status: number; body: Record<string, unknown> };
@@ -33,6 +34,7 @@ const MANUAL_FIELDS = new Set(["title", "company", "location", "description"]);
 async function loadCard(prisma: PrismaClient | Prisma.TransactionClient, id: string) {
   return prisma.application.findUnique({
     where: { id },
+    omit: { cvTailoring: true },
     include: {
       events: { orderBy: [{ at: "asc" }, { id: "asc" }] },
       job: {
@@ -160,10 +162,30 @@ export async function setApplicationQa(prisma: PrismaClient, id: string, body: R
   return (await updateCard(prisma, id, { applicationQa: cleaned })) ? ok({ application_qa: cleaned }) : NOT_FOUND;
 }
 
+/**
+ * LinkedIn shows the applicant count right after you apply, so saving one on
+ * a Not applied card also records Applied now (the "+ Applied" step). A card
+ * with a timeline or a side status keeps its progress as it is.
+ */
 export async function setApplicantPosition(prisma: PrismaClient, id: string, body: Record<string, unknown>): Promise<WriteResult> {
   const { value, error } = parseApplicantPosition(body.applicant_position);
   if (error) return fail(400, error);
-  return (await updateCard(prisma, id, { applicantPosition: value })) ? ok({ applicant_position: value }) : NOT_FOUND;
+  const card = await loadCard(prisma, id);
+  if (!card) return NOT_FOUND;
+  // The number first: if marking Applied then fails, the user still has it and can click + Applied
+  if (!(await updateCard(prisma, id, { applicantPosition: value }))) return NOT_FOUND;
+  const now = clockNow();
+  let applied: Record<string, unknown> = {};
+  if (value !== null && card.status === "pending" && !card.events.length) {
+    const update = timelineUpdate(asTrackerJob(card), [{ step: "applied", at: now }]);
+    await writeUpdate(prisma, id, update, now);
+    applied = {
+      status: update.status,
+      applied_at: formatBerlin(now),
+      application_timeline: update.events.map((e) => ({ step: e.step, label: TIMELINE_STEPS[e.step], at: formatBerlin(e.at) })),
+    };
+  }
+  return ok({ applicant_position: value, ...applied });
 }
 
 /**
@@ -220,9 +242,11 @@ export async function setDescription(prisma: PrismaClient, id: string, body: Rec
       },
     });
     await tx.application.update({ where: { id }, data: { updatedAt: now } });
-    return true;
+    return { jobId: card.jobId, title: card.job.title };
   });
-  return done ? ok({ description: text }) : NOT_FOUND;
+  if (!done) return NOT_FOUND;
+  await fillTechStackFromJd(prisma, done.jobId, done.title, text);
+  return ok({ description: text });
 }
 
 // ── Posting link ────────────────────────────────────────────────────────────

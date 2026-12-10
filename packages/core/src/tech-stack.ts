@@ -5,10 +5,11 @@
  * One field, jobs.tech_stack ({frontend, backend}), two writers, fill-only:
  * - a scheduled agent's push (`tech_stack` on POST /api/agent/jobs), since
  *   its link-only cards have no JD;
- * - the AI match (pipeline matcher or Run AI), read from the JD with the
- *   tables below.
- * Whichever writes first wins. Cards read only the stored field; rows from
- * before the field show no stack (no backfill).
+ * - any stored JD, read with the tables below: the AI match (pipeline
+ *   matcher or Run AI), Fetch details, a pasted JD, and the daily backfill
+ *   after `pnpm pipeline match` for JDs no one read yet.
+ * Whichever writes a non-empty stack first wins. Cards read only the stored
+ * field.
  */
 import { pyRegex } from "./pyregex.js";
 

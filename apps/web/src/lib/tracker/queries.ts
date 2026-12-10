@@ -28,6 +28,8 @@ export const trackerKeys = {
   /** Overview charts: refetched after writes like the counts */
   overview: ["overview"] as const,
   stacks: ["stacks"] as const,
+  /** Not under "jobs": a Tracker write does not change it */
+  cvTailoring: (id: string) => ["cv-tailoring", id] as const,
 };
 
 export function useJobPage(query: URLSearchParams) {
