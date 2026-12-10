@@ -59,6 +59,8 @@ class TrackerOverviewE2E(E2ECase):
         expect(banner).to_contain_text("Cursor")
         expect(banner).to_contain_text("Saved")
         expect(banner).to_contain_text("Backend Engineer")
+        # Hide / Show is phone-only: desktop never folds the lists
+        expect(banner.locator(".apb-fold")).to_be_hidden()
         banner.get_by_role("link", name="Open card").click()
         expect(self.page.locator(f"#progress-{PENDING_ID}")).to_be_visible()
 

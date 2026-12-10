@@ -1042,6 +1042,20 @@
   color: var(--text);
 }
 .agent-push-banner.has-error strong { color: var(--danger); }
+/* Phone-only fold: the button and the folded state do nothing on desktop */
+.apb-fold { display: none; }
+@media (max-width: 760px) {
+  .apb-summary { position: relative; padding-right: 64px; }
+  .apb-fold {
+    display: inline-flex; align-items: center; justify-content: center;
+    position: absolute; top: -4px; right: -6px;
+    min-height: var(--phone-ctrl-h); padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface); color: var(--text);
+    font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+  }
+  .agent-push-banner.is-folded .apb-block { display: none; }
+}
 
 /* Tailor CV: under the AI match, same panel look; the answer reads like notes */
 .cv-tailor {
@@ -1051,6 +1065,12 @@
 }
 .cv-tailor-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .cv-tailor-head .btn-tailor { margin-left: auto; }
+.cv-tailor-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.cv-tailor-chevron { color: var(--muted); font-size: .8rem; transition: transform .15s ease; }
+.cv-tailor.is-open .cv-tailor-chevron { transform: rotate(90deg); }
 .cv-tailor-meta, .cv-tailor-hint, .cv-note { color: var(--muted); font-size: .8rem; }
 .cv-tailor-hint { margin: 0; }
 .cv-tailor-body { display: flex; flex-direction: column; gap: 12px; font-size: .86rem; line-height: 1.5; }
@@ -1069,4 +1089,5 @@
   .cv-copy { flex-direction: column; }
   .cv-copy .btn-save { align-self: flex-start; min-height: var(--phone-ctrl-h); }
   .cv-tailor-head .btn-tailor { margin-left: 0; min-height: var(--phone-ctrl-h); }
+  .cv-tailor-toggle { min-height: var(--phone-ctrl-h); }
 }

@@ -209,7 +209,7 @@
 .card-company .row-loc { flex: 0 1 auto; max-width: 100%; }
 /* Main tech stack: right after the location, same pill look (.row-loc below
    sets the shared look). On wide rows it shrinks with an ellipsis before the
-   location does; narrow rows wrap it onto the next line when it does not fit. */
+   location does; narrow rows move it to the next line when it does not fit. */
 .row-sub .row-stack { flex: 0 1 auto; min-width: 6em; max-width: 26em; }
 .row-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
@@ -228,9 +228,9 @@
 @container jobrow (max-width: 720px) {
   .row-meta > :not(.status-pill):not(.row-open):not(.status-row) { display: none; }
   .row-sub .row-via, .row-sub .row-seen { display: none; }
-  /* Phones cannot hover a clipped pill: the line wraps, so a short stack stays
-     next to the location and a long one takes the next line and wraps inside */
-  .row-sub .row-stack { flex: 0 1 auto; max-width: 100%; white-space: normal; }
+  /* The line wraps, so a short stack stays next to the location and a long
+     one takes the next line, one line high with an ellipsis */
+  .row-sub .row-stack { flex: 0 1 auto; max-width: 100%; }
   .row-sub:has(> .row-stack) { flex-wrap: wrap; row-gap: 4px; }
   /* Two lines, so two jobs with the same long prefix can still be told apart */
   .row-title {

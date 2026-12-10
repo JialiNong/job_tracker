@@ -6,8 +6,11 @@
  * (with the matcher's score), waiting for the matcher, in Timeouts. Each job
  * links to the posting and opens its card. Hidden when no agent pushed today;
  * the server only returns today's rows, so it clears at midnight.
+ * On phones a Hide / Show button folds the lists away (remembered per
+ * browser); the summary line stays. Desktop always shows everything.
  */
 import type { ReactNode } from "react";
+import { useStoredChoice } from "@/components/hooks/useStoredChoice";
 import { GATE_LABELS, RECOMMENDED_BY_LABEL } from "@/lib/tracker/format";
 import { useAgentPushes } from "@/lib/tracker/queries";
 import type { AgentPushesToday } from "@/lib/tracker/types";
@@ -64,8 +67,11 @@ function JobLine({ title, company, url, openPath, extra }: {
   );
 }
 
+const FOLD_OPTIONS = ["open", "closed"] as const;
+
 export function AgentPushBanner() {
   const { data, error } = useAgentPushes();
+  const [fold, setFold] = useStoredChoice("tracker.agentPushFold", "open", FOLD_OPTIONS);
   if (error) {
     return (
       <section className="agent-push-banner has-error" role="alert">
@@ -80,7 +86,7 @@ export function AgentPushBanner() {
 
   return (
     <section
-      className={`agent-push-banner${problems ? " has-problems" : ""}${sample ? " is-sample" : ""}`}
+      className={`agent-push-banner${problems ? " has-problems" : ""}${sample ? " is-sample" : ""}${fold === "closed" ? " is-folded" : ""}`}
       aria-label={sample ? "Sample agent pushes (demo)" : "Today's agent pushes"}
     >
       <div className="apb-summary">
@@ -100,6 +106,12 @@ export function AgentPushBanner() {
             {a.failed ? <> · <span className="apb-failed">{a.failed} failed</span></> : null}
           </span>
         ))}
+        <button
+          type="button" className="apb-fold" aria-expanded={fold === "open"}
+          onClick={() => setFold(fold === "open" ? "closed" : "open")}
+        >
+          {fold === "open" ? "Hide" : "Show"}
+        </button>
       </div>
       <Section
         title="Fix the link"

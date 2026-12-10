@@ -10,6 +10,17 @@ from playwright.sync_api import expect
 
 
 class TrackerCardE2E(E2ECase):
+    def test_tailor_cv_starts_folded(self):
+        self.open_card(PENDING_ID)
+        card = self.page.locator(f"#card-{PENDING_ID}")
+        toggle = card.locator(".cv-tailor-toggle")
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(card.locator(".cv-tailor-hint")).to_have_count(0)
+        expect(card.locator(".btn-tailor")).to_be_visible()
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(card.locator(".cv-tailor-hint")).to_be_visible()
+
     def test_record_applied_then_screening(self):
         progress = self.open_card(PENDING_ID)
         progress.get_by_role("button", name="+ Applied").click()
