@@ -16,6 +16,13 @@ export interface EvaluateDeps {
   settings: ModelSettings;
   companyCache?: CompanyCache | null;
   log?: Log;
+  /**
+   * The caller already gated the description with its own rules (Run AI on a
+   * Tracker card: a pasted JD, an inferred title). Stop only on an empty or
+   * non-English one, never on "incomplete": a second, stricter check here
+   * would save a 0-score analysis over the card's last result.
+   */
+  descriptionChecked?: boolean;
 }
 
 const stopped = (part: string): EvaluateResult => ({ labels: null, company: null, score: 0, parts: [part] });
@@ -26,7 +33,7 @@ export async function evaluate(job: JobInput, deps: EvaluateDeps): Promise<Evalu
   const assessment = assessJobDescription(description, job.title ?? "", job.company ?? "");
   if (assessment.kind === "empty") return stopped("empty description");
   if (isNonEnglishJobDetail(description)[0]) return stopped("non-english description");
-  if (!assessment.ok) return stopped("description unusable");
+  if (!assessment.ok && !deps.descriptionChecked) return stopped("description unusable");
 
   const labels = await classifyJob(deps.client, job, deps.cv, deps.rules, deps.settings, log);
   let company: Company | null = null;

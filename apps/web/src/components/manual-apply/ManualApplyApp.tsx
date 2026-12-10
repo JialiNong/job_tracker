@@ -204,6 +204,8 @@ export function ManualApplyApp() {
     if (run.done_count > 0) parts.push(`${run.done_count} saved as ${label}${mode}`);
     if (run.skip_count > 0) parts.push(`${run.skip_count} already on Tracker (skipped)`);
     if (run.fail_count > 0) parts.push(`${run.fail_count} failed`);
+    // Scrape & log saved the card but AI did not score it: say so instead of a plain "saved"
+    if (!submitted.linkOnly && run.ai_pending_count) parts.push(`${run.ai_pending_count} still AI pending (see the log)`);
     if (run.done_count === 0 && (run.fail_count > 0 || fatal) && run.skip_count === 0) {
       setBanner({ type: "error", body: fatal ?? `All ${run.fail_count || 1} URL(s) failed. Check the log above.` });
     } else if (run.done_count === 0 && run.skip_count > 0 && run.fail_count === 0) {

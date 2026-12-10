@@ -7,12 +7,12 @@
  * - The lock is the posting's analysis_state = running (with
  *   analysis_started_at), so two tabs or two servers never analyse the same
  *   job at once. A run older than STALE_LOCK_MS no longer blocks.
- * - Only a card with a complete stored JD can run here. Fetching a JD needs
- *   the browser scraper, which runs locally (phase 4).
+ * - Only a card with a usable stored JD can run here (storedJdBlocker says
+ *   why not). Fetching a JD needs the browser scraper, which runs locally.
  * - A failed model call keeps the previous analysis; each success adds a row
  *   to job_analyses and points the posting at it.
  */
-import { LINK_ONLY_TITLE_PREFIX, linkNeedsRefetch, now as clockNow } from "@tracker/core";
+import { isLinkOnlyTitle, linkNeedsRefetch, now as clockNow } from "@tracker/core";
 import type { Prisma, PrismaClient } from "@tracker/db/client";
 import {
   type LlmClient, OutOfCreditsError, assessJobDescription, createOpenAiClient,
@@ -42,18 +42,40 @@ const CARD_SELECT = {
 } satisfies Prisma.ApplicationSelect;
 type Posting = Prisma.ApplicationGetPayload<{ select: typeof CARD_SELECT }>["job"];
 
-/** The stored JD is complete enough to match without scraping (stored_jd_usable). */
-export function storedJdUsable(job: Pick<Posting, "title" | "company" | "description" | "detailsFetchedAt" | "linkReplacedAt">): boolean {
-  const title = job.title.trim();
-  if (!title || title.startsWith(LINK_ONLY_TITLE_PREFIX)) return false;
-  if (!job.description.trim()) return false;
-  if (linkNeedsRefetch({ link_replaced_at: job.linkReplacedAt, details_fetched_at: job.detailsFetchedAt })) return false;
-  return assessJobDescription(job.description, title, job.company).ok;
+type JdFields = Pick<Posting, "title" | "company" | "description" | "manualFields" | "detailsFetchedAt" | "linkReplacedAt">;
+
+/**
+ * Why the stored JD cannot be matched yet, or null when it can (stored_jd_usable).
+ * Each case names its own fix: "Run Fetch details first" right after a
+ * successful fetch would send the user in a circle.
+ */
+export function storedJdBlocker(job: JdFields): { error: string; needsScrape: boolean } | null {
+  const fetched = !!job.detailsFetchedAt;
+  if (!job.description.trim()) return { error: NEEDS_LOCAL_SCRAPE, needsScrape: true };
+  if (linkNeedsRefetch({ link_replaced_at: job.linkReplacedAt, details_fetched_at: job.detailsFetchedAt })) {
+    return { error: "The posting link was replaced after the last fetch. Run Fetch details again.", needsScrape: true };
+  }
+  const pasted = job.manualFields.includes("description");
+  // A link-only title with a scraped or pasted JD is just a missing title: Run AI infers it
+  if (isLinkOnlyTitle(job.title) && !fetched && !pasted) return { error: NEEDS_LOCAL_SCRAPE, needsScrape: true };
+  const title = isLinkOnlyTitle(job.title) ? "" : job.title;
+  const quality = assessJobDescription(job.description, title, job.company);
+  if (quality.ok) return null;
+  // A JD the user pasted is trusted unless it is (nearly) empty
+  if (pasted && quality.kind !== "empty") return null;
+  return {
+    error: `The stored description cannot be matched: ${quality.reason}. Paste the full job description into Original description, then Run AI again.`,
+    needsScrape: false,
+  };
+}
+
+export function storedJdUsable(job: JdFields): boolean {
+  return storedJdBlocker(job) === null;
 }
 
 /** Fill blank title / company / location from the JD; never a field the user typed. */
 async function fillIdentity(client: LlmClient, job: Posting, log: (l: string) => void) {
-  const identity = { title: job.title, company: job.company, location: job.location };
+  const identity = { title: isLinkOnlyTitle(job.title) ? "" : job.title, company: job.company, location: job.location };
   const missing = (["title", "company", "location"] as const).filter((f) => !identity[f] && !job.manualFields.includes(f));
   if (missing.length) {
     log(`Inferring missing field(s) ${missing.join(", ")} from the description`);
@@ -76,8 +98,9 @@ export async function runAiOnCard(prisma: PrismaClient, cardId: string, client?:
   if (!card) return { status: 404, body: { error: "Job not found" } };
   const job = card.job;
   if (!job.link) return { status: 400, body: { ok: false, error: "No job link", match_score: null } };
-  if (!storedJdUsable(job)) {
-    return { status: 409, body: { ok: false, error: NEEDS_LOCAL_SCRAPE, needs_local_scrape: true, match_score: null } };
+  const blocker = storedJdBlocker(job);
+  if (blocker) {
+    return { status: 409, body: { ok: false, error: blocker.error, needs_local_scrape: blocker.needsScrape, match_score: null } };
   }
   if (!process.env.OPENAI_API_KEY && !client) {
     return { status: 503, body: { ok: false, error: "OPENAI_API_KEY is not set on this server", match_score: null } };
@@ -107,7 +130,8 @@ export async function runAiOnCard(prisma: PrismaClient, cardId: string, client?:
     const settings = modelSettings();
     const result = await evaluate(
       { ...identity, description: job.description },
-      { client: ai, cv, rules, settings, companyCache: prismaCompanyCache(prisma), log: say },
+      // storedJdBlocker already passed this JD (pasted or under an inferred title)
+      { client: ai, cv, rules, settings, companyCache: prismaCompanyCache(prisma), log: say, descriptionChecked: true },
     );
     const analysis = toAnalysis(result, matchThreshold());
     if (!analysis) {

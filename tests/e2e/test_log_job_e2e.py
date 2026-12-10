@@ -102,7 +102,45 @@ class LogJobE2E(E2ECase):
         self.page.click("#submitBtn")
         expect(self.page.locator("#statusBanner")).to_contain_text("1 saved", timeout=30_000)
         expect(self.page.locator("#logBody")).to_contain_text("E2E fake scrape failure")
+        expect(self.page.locator("#statusBanner")).to_contain_text("1 still AI pending")
+        expect(self.page.locator("#logBody")).not_to_contain_text("no scrape, no AI")
         self.assertEqual(self.store.tracker_job_count(), 4, "the link is still saved, AI pending")
+
+    @unittest.skipUnless(os.getenv("E2E_FAKE_SCRAPER"), "Next.js only: Scrape & log against the fake scraper")
+    def test_log_job_scrape_failure_on_a_scored_card_is_not_ai_pending(self):
+        # An existing card with an AI result but no JD: the re-scrape fails, the score stays
+        url = "https://jobs.example.com/scrape-fails/9"
+        looked = self.ctx.request.post(f"{self.base}/api/manual-apply/lookup", data={"url": url}).json()["results"][0]
+        self.make_link_only(PENDING_ID, link=url)
+        self.store.set_tracker_fields(PENDING_ID, {
+            "analysis_state": "done", "source": looked["source"], "job_id": looked["job_id"],
+        })
+        self.assertIsNotNone(self.api_job(PENDING_ID).get("match_score"), "fixture card is scored")
+        self.page.goto(self.base + "/manual-apply")
+        self.page.fill("#urlBox", url)
+        self.page.click("#submitBtn")
+        expect(self.page.locator("#logBody")).to_contain_text("E2E fake scrape failure", timeout=30_000)
+        expect(self.page.locator("#statusBanner")).to_contain_text("1 URL(s) failed")
+        expect(self.page.locator("#statusBanner")).not_to_contain_text("AI pending")
+
+    @unittest.skipUnless(os.getenv("E2E_FAKE_SCRAPER"), "Next.js only: Scrape & log against the fake scraper")
+    def test_log_job_scrape_without_title_still_runs_ai(self):
+        # A generic job site: the scrape finds a JD but no title, so the card keeps its link-only title
+        self.page.goto(self.base + "/manual-apply")
+        self.page.fill("#urlBox", "https://jobs.example.com/no-title/77")
+        self.page.click("#submitBtn")
+        expect(self.page.locator("#statusBanner")).to_contain_text("1 saved", timeout=30_000)
+        expect(self.page.locator("#logBody")).to_contain_text("AI score")
+        expect(self.page.locator("#statusBanner")).not_to_contain_text("AI pending")
+
+    @unittest.skipUnless(os.getenv("E2E_FAKE_SCRAPER"), "Next.js only: Scrape & log against the fake scraper")
+    def test_log_job_scrape_short_jd_names_the_reason(self):
+        self.page.goto(self.base + "/manual-apply")
+        self.page.fill("#urlBox", "https://jobs.example.com/short-jd/78")
+        self.page.click("#submitBtn")
+        expect(self.page.locator("#statusBanner")).to_contain_text("1 still AI pending", timeout=30_000)
+        expect(self.page.locator("#logBody")).to_contain_text("too short")
+        expect(self.page.locator("#logBody")).not_to_contain_text("Run Fetch details on your computer first")
 
     def test_log_job_link_only_as_applied_keeps_the_date_and_location(self):
         url = "https://www.linkedin.com/jobs/view/4400000003/"
