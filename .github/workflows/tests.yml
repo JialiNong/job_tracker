@@ -84,7 +84,8 @@ jobs:
               f"DATABASE_URL={url}\nDIRECT_DATABASE_URL={url}\n"
               f"SESSION_SECRET={secrets.token_hex(32)}\n"
               "TRACKER_USERNAME=e2e\n"
-              f"TRACKER_PASSWORD_HASH={h}\n"
+              # Single quotes: the file is sourced, and $2b$04$… would expand
+              f"TRACKER_PASSWORD_HASH='{h}'\n"
               "AGENT_API_TOKEN=e2e-agent-token\n"
               "MATCH_THRESHOLD=7.0\n"
           )
