@@ -19,9 +19,12 @@ disown "$FAKE_OPENAI"
 (
   cd apps/web
   set -a; . ./.env.contract; set +a
-  # next dev (15.5.29+) expands $ in variables that are already set, which
-  # cuts the bcrypt hash ($2b$12$...) to a few characters: escape it here
-  case "${TRACKER_PASSWORD_HASH:-}" in *\\*) ;; *) export TRACKER_PASSWORD_HASH="${TRACKER_PASSWORD_HASH//\$/\\\$}" ;; esac
+  # next dev (15.5.29+) expands $ in an already-set variable only when one of
+  # its env files also defines it (a local .env.local does; CI has none).
+  # Then the bcrypt hash ($2b$12$...) would be cut short: escape it, but only then.
+  if grep -qs '^TRACKER_PASSWORD_HASH=' .env .env.local .env.development .env.development.local; then
+    case "${TRACKER_PASSWORD_HASH:-}" in *\\*) ;; *) export TRACKER_PASSWORD_HASH="${TRACKER_PASSWORD_HASH//\$/\\\$}" ;; esac
+  fi
   node scripts/copy-legacy-static.mjs >/dev/null
   # Tests log in and click around: real wall clock, not the pinned one
   unset TRACKER_ALLOW_FIXED_NOW TRACKER_FIXED_NOW
