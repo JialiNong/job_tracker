@@ -45,11 +45,6 @@ export default tseslint.config(
     files: ["apps/web/src/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": ["error", { paths: [noMemoHooks] }],
-      // Baseline: each hit means React Compiler skips that component. Warn until
-      // the existing ones are refactored, then make these "error".
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
-      "react-hooks/purity": "warn",
     },
   },
 

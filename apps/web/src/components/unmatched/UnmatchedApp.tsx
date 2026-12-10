@@ -108,6 +108,8 @@ export function UnmatchedApp() {
       toast(pinned.error.message || "Job not found on Unmatched", "err");
       return;
     }
+    // One-shot reaction to ?open= once its card has loaded; it also edits the URL and scrolls, so it stays an effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setExpandedId(openId);
     setFlashId(openId);
     setTimeout(() => setFlashId(""), 2800);
@@ -286,7 +288,8 @@ function FilterPopover({ changed, onPick, closeOn, children }: {
   }, [open]);
   const pick: Pick = (key, value, extra = {}) => {
     onPick(key, value, extra);
-    if (closeOn(key, value)) { setOpen(false); buttonRef.current?.focus(); }
+    // By id, not buttonRef: pick runs inside the render prop, where reading a ref would make React Compiler skip this component
+    if (closeOn(key, value)) { setOpen(false); document.getElementById("filterBtn")?.focus(); }
   };
   return (
     <div className="filter-pop" ref={wrapRef}>

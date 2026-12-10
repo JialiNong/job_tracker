@@ -98,6 +98,8 @@ export function TrackerApp() {
     openHandled.current = true;
     dropParam("open");
     if (pinnedQuery.error) return toast(pinnedQuery.error.message || "Job not found", "err");
+    // One-shot reaction to ?open= once its card has loaded; it also edits the URL and scrolls, so it stays an effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setExpandedId(openId);
     setFlashId(openId);
     setTimeout(() => setFlashId(""), 2800);
