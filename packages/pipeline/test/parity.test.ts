@@ -1,7 +1,6 @@
 /**
  * The pipeline's pure parts against the Python answers in
- * tests/contract/pipeline_cases.json (regenerate with
- * `TZ=Europe/Berlin PYTHONPATH=src python3 tests/contract/build_pipeline_cases.py`).
+ * tests/contract/pipeline_cases.json (a frozen snapshot).
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

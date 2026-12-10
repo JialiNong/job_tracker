@@ -1,7 +1,6 @@
 /**
  * POST /api/agent/jobs: scheduled agents (e.g. the daily Claude job push)
- * log recommended jobs as link-only Tracker cards. Port of
- * src/core/agent_push.py.
+ * log recommended jobs as link-only Tracker cards.
  *
  * A job already stored anywhere is skipped with no write, except that a
  * posting on Unmatched (or still waiting for the matcher) is tagged with the

@@ -7,7 +7,7 @@ Cursor, Claude Code, and Codex all read this file. Keep it short; procedures liv
 - **Live tracker:** Next.js 15 App Router + React 19 + Postgres (Neon / local Docker). Vercel hosts the web app.
 - **Daily ingest:** `packages/pipeline` on GitHub Actions, then `packages/matching`. Writes go to Postgres.
 - **Browser scrapers** (LinkedIn / Indeed): still Python, on-demand from the Mac. `pnpm pipeline scrape` writes those cards to Postgres.
-- **Flask + Mongo** is a fallback only. Do not treat `src/web/` or Mongo as the live tracker, and do not send production writes there.
+- **Flask + Mongo have been removed.** The live tracker is Next.js + Postgres; the legacy Python app is gone.
 
 This is Next.js, not NestJS. No Nest modules, decorators, or DI.
 
@@ -45,4 +45,4 @@ When tests run: while editing, only the package you touched; on `git commit`, `.
 
 ## More
 
-Funnel and gates: `.agents/skills/job-scraper/SKILL.md` and `docs/architecture.md` (some diagrams still show the Flask/Mongo era — prefer this file and `README.md` for entry points). Matching rules: `docs/matching_rules.md`.
+Funnel and gates: `.agents/skills/job-scraper/SKILL.md` and `docs/architecture.md` (some matcher diagrams still use Mongo-era names such as `matched_jobs` — prefer this file and `README.md` for entry points). Matching rules: `docs/matching_rules.md`.

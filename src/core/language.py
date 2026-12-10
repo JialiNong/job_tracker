@@ -1,8 +1,8 @@
 """
 English-only gate for job descriptions (Lingua n-gram models, Apache-2.0).
 
-Lingua is optional at import time: the Render web image does not install it
-and never calls these functions.
+Lingua is imported lazily, so modules that never call these functions do
+not need it installed.
 """
 import re
 

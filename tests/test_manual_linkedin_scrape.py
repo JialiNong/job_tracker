@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 
 from scrapers.job_page import (  # noqa: E402
@@ -18,10 +18,6 @@ JD = (
     "builds Software-in-the-Loop environments. You should apply if you have "
     "strong frontend design and coding experience with JavaScript and React."
 )
-
-from page_source import page_source  # noqa: E402
-
-HTML = page_source("manual_apply")  # manual_apply.html + its JS/CSS
 
 
 class FakeLocator:
@@ -166,180 +162,6 @@ class ScrapeLinkedInJobTests(unittest.TestCase):
         self.assertIsNotNone(job)
         self.assertEqual(job["description"], "")
         self.assertIn("empty", job["scrape_warning"].lower())
-
-
-class ProcessUrlsRefreshStubTests(unittest.TestCase):
-    def test_existing_link_only_is_scraped_in_place(self):
-        import services.log_job as svc
-
-        existing = {
-            "job_id": LI_ID,
-            "source": "linkedin",
-            "title": f"(Link only) LinkedIn {LI_ID}",
-            "description": "",
-            "ai_pending": True,
-            "notes": "keep me",
-        }
-        scraped = {
-            "job_id": LI_ID,
-            "source": "linkedin",
-            "title": "Software Engineer - Frontend",
-            "company": "Helsing",
-            "location": "Munich",
-            "description": JD,
-            "link": LI_URL,
-        }
-        page = MagicMock()
-        browser = MagicMock()
-        browser.contexts = [MagicMock()]
-        browser.contexts[0].pages = [page]
-        fake_pw = MagicMock()
-        fake_pw.return_value.__enter__.return_value = MagicMock()
-        fake_pw.return_value.__exit__.return_value = False
-
-        with patch.object(svc, "load_playwright", return_value=fake_pw), patch(
-            "services.browser_session.connect_browser", return_value=browser
-        ), patch(
-            "matching.ai_matcher.load_user_profile", return_value="profile"
-        ), patch(
-            "matching.ai_matcher.load_matching_rules", return_value="rules"
-        ), patch.object(svc, "get_tracker_job", return_value=existing), patch.object(
-            svc, "scrape_job_page", return_value=scraped
-        ), patch.object(
-            svc, "enrich_job_and_evaluate", return_value={"match_score": 8.5}
-        ) as enrich, patch.object(
-            svc, "apply_analysis_to_existing", return_value=True
-        ) as apply_ai, patch(
-            "core.manual_log.force_save_manual_job"
-        ) as force, patch.object(
-            svc, "save_job_record"
-        ) as save_rec, patch("services.log_job.pause"):
-            svc.process_urls([LI_URL], status="pending")
-
-        enrich.assert_called_once()
-        apply_ai.assert_called_once()
-        force.assert_not_called()
-        save_rec.assert_not_called()
-
-    def test_existing_complete_card_is_still_skipped(self):
-        import services.log_job as svc
-
-        existing = {
-            "job_id": LI_ID,
-            "source": "linkedin",
-            "title": "Already scraped",
-            "description": JD,
-            "ai_pending": False,
-            "summary": "Matched",
-            "details_fetched_at": True,
-        }
-        fake_pw = MagicMock()
-        fake_pw.return_value.__enter__.return_value = MagicMock()
-        fake_pw.return_value.__exit__.return_value = False
-
-        with patch.object(svc, "load_playwright", return_value=fake_pw), patch(
-            "services.browser_session.connect_browser", return_value=MagicMock()
-        ), patch(
-            "matching.ai_matcher.load_user_profile", return_value="profile"
-        ), patch(
-            "matching.ai_matcher.load_matching_rules", return_value="rules"
-        ), patch.object(svc, "get_tracker_job", return_value=existing), patch.object(
-            svc, "handle_existing_tracker", return_value="skip"
-        ) as handle, patch.object(svc, "scrape_job_page") as scrape:
-            svc.process_urls([LI_URL], status="pending")
-
-        handle.assert_called_once()
-        scrape.assert_not_called()
-
-
-class FetchAndRunAiEmptyScrapeTests(unittest.TestCase):
-    def test_fetch_rejects_empty_description(self):
-        import services.tracker_jobs as svc
-
-        stub = {
-            "job_id": LI_ID,
-            "source": "linkedin",
-            "link": LI_URL,
-            "title": f"(Link only) LinkedIn {LI_ID}",
-            "ai_pending": True,
-        }
-        page = MagicMock()
-        browser = MagicMock()
-        browser.contexts = [MagicMock()]
-        browser.contexts[0].pages = [page]
-        fake_pw = MagicMock()
-        fake_pw.return_value.__enter__.return_value = MagicMock()
-        fake_pw.return_value.__exit__.return_value = False
-
-        with patch.object(svc, "load_playwright", return_value=fake_pw), patch(
-            "services.browser_session.connect_browser", return_value=browser
-        ), patch.object(
-            svc, "scrape_job_page",
-            return_value={"description": "", "scrape_warning": "login wall"},
-        ), patch.object(svc, "apply_scraped_details") as save:
-            result = svc.fetch_job_details_for_matched_job(stub)
-
-        self.assertFalse(result["ok"])
-        self.assertIn("login wall", result["error"])
-        save.assert_not_called()
-
-    def test_fetch_infers_missing_identity(self):
-        import services.tracker_jobs as svc
-
-        stub = {
-            "job_id": LI_ID,
-            "source": "linkedin",
-            "link": LI_URL,
-            "title": f"(Link only) LinkedIn {LI_ID}",
-            "ai_pending": True,
-        }
-        scraped = {
-            "job_id": LI_ID,
-            "source": "linkedin",
-            "title": "",
-            "company": "",
-            "location": "",
-            "description": JD,
-            "link": LI_URL,
-        }
-        page = MagicMock()
-        browser = MagicMock()
-        browser.contexts = [MagicMock()]
-        browser.contexts[0].pages = [page]
-        fake_pw = MagicMock()
-        fake_pw.return_value.__enter__.return_value = MagicMock()
-        fake_pw.return_value.__exit__.return_value = False
-
-        with patch.object(svc, "load_playwright", return_value=fake_pw), patch(
-            "services.browser_session.connect_browser", return_value=browser
-        ), patch.object(svc, "scrape_job_page", return_value=scraped), patch(
-            "services.job_analysis.infer_job_metadata_with_ai",
-            return_value={
-                "title": "Software Engineer - Frontend",
-                "company": "Helsing",
-                "location": "Munich",
-            },
-        ), patch.object(
-            svc, "apply_scraped_details", return_value={"ok": True, "error": None}
-        ) as save:
-            result = svc.fetch_job_details_for_matched_job(stub)
-
-        self.assertTrue(result["ok"])
-        written = save.call_args[0][0]
-        self.assertEqual(written["title"], "Software Engineer - Frontend")
-        self.assertEqual(written["company"], "Helsing")
-        self.assertEqual(written["location"], "Munich")
-
-
-class LogJobUiRefreshTests(unittest.TestCase):
-    def test_submit_includes_tracker_cards_that_need_scrape(self):
-        self.assertIn("trackerToRefresh", HTML)
-        self.assertIn("needs_scrape", HTML)
-        self.assertIn("details_missing", HTML)
-
-    def test_paste_does_not_auto_open_link_only_cards(self):
-        self.assertIn("Already on Tracker without details", HTML)
-        self.assertIn("use <strong>Scrape &amp; Log</strong>", HTML)
 
 
 if __name__ == "__main__":

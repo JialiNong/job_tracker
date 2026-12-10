@@ -2,18 +2,10 @@
 """API contract snapshots: what each Tracker endpoint returns for a fixed
 dataset at a fixed time. The safety net for the Next.js + Postgres rewrite.
 
-It talks to the server over HTTP only, so it can check any implementation:
-
-  Current Flask app (default): starts a throwaway mongod + the real server,
-  seeds tests/contract/fixture.json, pins the clock to fixture["now"].
-
-      python3 tests/contract/run_contract.py            # compare
-      python3 tests/contract/run_contract.py --update   # rewrite snapshots
-
-  Any other server: point it at a running instance and give a command that
-  resets its database to the fixture. The server must honour
-  TRACKER_ALLOW_FIXED_NOW=1 + TRACKER_FIXED_NOW (see src/core/clock.py) and
-  accept the same login form.
+It talks to the server over HTTP only, so it can check any implementation.
+Point it at a running instance and give a command that resets its database
+to the fixture. The server must honour TRACKER_ALLOW_FIXED_NOW=1 +
+TRACKER_FIXED_NOW (see src/core/clock.py) and accept the same login form.
 
       python3 tests/contract/run_contract.py \\
           --base-url http://127.0.0.1:3000 --seed-cmd "pnpm contract:seed"
@@ -44,7 +36,6 @@ sys.path.insert(0, str(ROOT / "tests" / "e2e"))
 FIXTURE_PATH = HERE / "fixture.json"
 CASES_PATH = HERE / "cases.json"
 SNAPSHOTS = HERE / "snapshots"
-TZ = "Europe/Berlin"  # wall clock the app (and GitHub Actions) runs on
 
 OID_RE = re.compile(r"\b[0-9a-f]{24}\b")
 CONSUMER_FIELDS = HERE / "consumer_fields.json"
@@ -146,37 +137,6 @@ class Client:
 
 
 # ── Targets ──────────────────────────────────────────────────────────────────
-
-class FlaskTarget:
-    """Throwaway mongod + the real Flask server with the clock pinned."""
-
-    def __init__(self, fixture: dict):
-        from harness import DB_NAME, Mongo, Server  # tests/e2e/harness.py
-        from mongo_seed import load_fixture, read_fixture
-
-        self._load, self._read = load_fixture, read_fixture
-        self.mongo = Mongo()
-        self.db_name = DB_NAME
-        self.seed()
-        extra = {
-            "TRACKER_ALLOW_FIXED_NOW": "1",
-            "TRACKER_FIXED_NOW": fixture["now"],
-            "TZ": TZ,
-        }
-        try:
-            self.server = Server(self.mongo.uri, extra_env=extra)
-        except Exception:
-            self.mongo.stop()
-            raise
-        self.base = self.server.base
-
-    def seed(self):
-        self._load(self.mongo.db, self._read())
-
-    def stop(self):
-        self.server.stop()
-        self.mongo.stop()
-
 
 class ExternalTarget:
     def __init__(self, base: str, seed_cmd: str):
@@ -284,7 +244,8 @@ def diff_summary(expected, actual, path="$", out=None, limit=12):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--update", action="store_true", help="rewrite snapshots instead of comparing")
-    ap.add_argument("--base-url", help="check an already running server instead of the Flask app")
+    ap.add_argument("--base-url", required=True,
+                    help="check an already running server (e.g. http://127.0.0.1:3000)")
     ap.add_argument("--seed-cmd", help="with --base-url: command that loads fixture.json into its DB")
     ap.add_argument("-k", dest="only", help="run cases whose name contains this text (comma-separate several)")
     ap.add_argument("--exclude", help="skip cases whose name contains this text (comma-separate several)")
@@ -305,7 +266,7 @@ def main() -> int:
         unwanted = [w for w in args.exclude.split(",") if w]
         cases = [c for c in cases if not any(w in c["name"] for w in unwanted)]
 
-    target = ExternalTarget(args.base_url, args.seed_cmd) if args.base_url else FlaskTarget(fixture)
+    target = ExternalTarget(args.base_url, args.seed_cmd)
     failed, written = [], 0
     try:
         client = Client(target.base)

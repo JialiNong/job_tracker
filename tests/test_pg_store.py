@@ -105,20 +105,11 @@ class PgStoreTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.increment_scraper_stat("drop table")
 
-    def test_db_mongo_switches_on_tracker_store(self):
-        import importlib
-
+    def test_db_mongo_is_postgres_only(self):
         import core.db_mongo as db_mongo
 
-        os.environ["TRACKER_STORE"] = "postgres"
-        try:
-            importlib.reload(db_mongo)
-            self.assertIs(db_mongo.save_job, self.store.save_job)
-            self.assertEqual(db_mongo.save_job.__module__, "core.pg_store")
-        finally:
-            os.environ.pop("TRACKER_STORE")
-            importlib.reload(db_mongo)
-        self.assertEqual(db_mongo.save_job.__module__, "core.mongo.jobs")
+        for name in ("init_db", "save_job", "is_job_id_exists", "increment_scraper_stat", "save_timeout_job"):
+            self.assertIs(getattr(db_mongo, name), getattr(self.store, name))
 
 
 if __name__ == "__main__":

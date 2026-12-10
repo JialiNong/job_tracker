@@ -5,7 +5,7 @@ from core.browser import connect_browser
 
 
 def load_playwright():
-    """Return sync_playwright. Raises ImportError on hosts without Playwright (Render)."""
+    """Return sync_playwright. Raises ImportError when Playwright is not installed."""
     from playwright.sync_api import sync_playwright
     return sync_playwright
 

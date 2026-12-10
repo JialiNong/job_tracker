@@ -9,9 +9,9 @@ call switch to Postgres.
 
 | Command | Replaces | What it does |
 |---|---|---|
-| `pnpm pipeline scrape [--days 1\|3\|7\|14] [--hours N] [--pages N] [--only indeed\|linkedin]` | `scripts/run_jobs.sh` | Debug Chrome, Indeed + LinkedIn lanes in parallel (Python scrapers with `TRACKER_STORE=postgres`), AI matching per source, Telegram digest. `--only` runs one lane (Telegram `/indeed`, `/linkedin`; Postgres only) |
-| `pnpm pipeline sources [--sources a,b] [--days N] [--dry-run] [--no-match] [--no-telegram]` | `src/sources/run_sources.py` | Arbeitnow, Bundesagentur, company ATS boards (Adzuna opt-in): filters, save, AI matching, Telegram digest |
-| `pnpm pipeline match [--source s] [--limit N] [--threshold 7.0]` | `src/matching/ai_matcher.py` | AI matching for postings never analysed |
+| `pnpm pipeline scrape [--days 1\|3\|7\|14] [--hours N] [--pages N] [--only indeed\|linkedin]` | legacy shell pipeline (removed) | Debug Chrome, Indeed + LinkedIn lanes in parallel (Python scrapers writing to Postgres), AI matching per source, Telegram digest. `--only` runs one lane (Telegram `/indeed`, `/linkedin`; Postgres only) |
+| `pnpm pipeline sources [--sources a,b] [--days N] [--dry-run] [--no-match] [--no-telegram]` | legacy Python API sources (removed) | Arbeitnow, Bundesagentur, company ATS boards (Adzuna opt-in): filters, save, AI matching, Telegram digest |
+| `pnpm pipeline match [--source s] [--limit N] [--threshold 7.0]` | legacy Python matcher (removed) | AI matching for postings never analysed |
 
 Environment: `DATABASE_URL`, `OPENAI_API_KEY`, `TELEGRAM_*`, optional
 `MATCH_THRESHOLD`, `MATCH_JOB_MODEL`, `MATCH_COMPANY_MODEL`, `AI_MODEL`,
@@ -23,11 +23,9 @@ interpreter for the scrapers (default `python3`).
 
 `src/core/db_mongo.py` exports the storage functions the scrapers import
 (`init_db`, `save_job`, `is_job_id_exists`, `increment_scraper_stat`,
-`save_timeout_job`). With `TRACKER_STORE=postgres` it takes them from
-`src/core/pg_store.py` instead. `pnpm pipeline scrape` sets the variable for
-the scraper processes only. Unset, everything stays on Mongo, so
-`scripts/run_jobs.sh` keeps working unchanged during the parallel week. Both
-runners take the same lock (`logs/pipeline.pid`).
+`save_timeout_job`) by re-exporting `src/core/pg_store.py`. The module keeps
+its old name so the scrapers' imports stay unchanged; there is no Mongo
+behind it any more.
 
 ## Fetch job details and Scrape & log
 
@@ -89,15 +87,13 @@ PYTHONPATH=src python3 scripts/tools/export_pipeline_config.py
 
 ## Cutover
 
-1. Set the scrapers' machine to `pnpm pipeline scrape` instead of
-   `scripts/run_jobs.sh` (cron / launchd).
+1. Set the scrapers' machine to `pnpm pipeline scrape` (cron / launchd).
 2. GitHub: add the `DATABASE_URL` secret; merge `chore/cutover-workflows`,
    which moves the schedule from `api-sources.yml` to `api-sources-pg.yml`
    (docs/deploy.md §6).
-3. Telegram bot (`src/tg/bot.py`, stays Python): set `TRACKER_PIPELINE=postgres`
-   so `/jobs` starts `pnpm pipeline scrape` instead of `scripts/run_jobs.sh`
-   (same arguments). The bot itself does not read Mongo; the Indeed
-   "Continue" button works through a local flag file either way.
+3. Telegram bot (`src/tg/bot.py`, stays Python): `/jobs`, `/indeed` and
+   `/linkedin` start `pnpm pipeline scrape` (same arguments). The Indeed
+   "Continue" button works through a local flag file.
 
 Tests: `packages/pipeline` (parity with `tests/contract/pipeline_cases.json`,
 plus ingest and matcher runs on `tracker_test`), `tests/test_pg_store.py`.

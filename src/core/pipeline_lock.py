@@ -1,5 +1,5 @@
 """
-Single-flight lock for scripts/run_jobs.sh.
+Single-flight lock for pnpm pipeline scrape.
 
 A second pipeline must not launch another debug Chrome with the same
 --user-data-dir: that kills the first Chrome and every in-flight scraper

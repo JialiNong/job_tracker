@@ -1,5 +1,5 @@
-# Next.js + Postgres rewrite (see docs/pg-schema.md). The Python app in src/
-# keeps running on Mongo until the cutover.
+# Next.js app + TS packages (see docs/pg-schema.md). Python in src/ is only
+# the browser scrapers and the Telegram bot.
 packages:
   - "packages/*"
   - "apps/*"

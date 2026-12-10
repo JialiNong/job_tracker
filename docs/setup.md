@@ -98,7 +98,7 @@ All commands and flags: [pipeline.md](./pipeline.md). Raise `MATCH_THRESHOLD` fo
 
 The Next.js app is covered by **Vitest unit tests** (`apps/web/test`, `packages/*/test`) and **Playwright e2e** (`tests/e2e`, against Next.js + the local test Postgres). Run the suite for the area you changed, not the whole tree.
 
-Python unit tests under `tests/test_*.py` belong to the old Flask app, except the **page scrapers** (`./scripts/run_tests.sh scrape`).
+Python unit tests under `tests/test_*.py` cover the browser scrapers, the scraper Postgres store and the Telegram bot (`./scripts/run_tests.sh scrape`).
 
 ```bash
 ./scripts/run_tests.sh              # list suites
@@ -145,15 +145,14 @@ The contract suite compares the app's JSON with snapshots recorded from the old 
 
 ## Legacy Flask + MongoDB stack
 
-The Python app (`src/web`, `templates/`, `static/`) and its MongoDB scripts stay in the repo until Render and Atlas shut down. They still use the old `MONGO_URI` / `FLASK_SECRET_KEY` settings and commands:
+The legacy Flask + MongoDB stack (the Python app in `src/web`, `templates/`,
+`static/`, and its MongoDB scripts) has been removed from the repo now that
+Render and Atlas are shut down. The remaining rows use the live stack:
 
 | What | Command |
 |---|---|
-| Flask UI | `./scripts/start_ui.sh` (port 5050) |
 | Python unit tests | `python3 -m unittest discover -s tests` |
-| Flask E2E (throwaway `mongod`) | `./scripts/run_e2e.sh` |
-| Matcher eval against Tracker decisions | `python3 scripts/tools/eval_matcher.py` |
-| Demo database for screenshots (Flask + Mongo, legacy) | `python3 scripts/db/seed_demo.py`, then `DATABASE_NAME=job_scraper_demo ./scripts/start_ui_demo.sh` |
+| Matcher eval against Tracker decisions | `pnpm --filter @tracker/pipeline eval` |
 | Public Next.js demo (Postgres `tracker_demo`) | `pnpm db demo:seed` against a `*_demo` URL, then `./scripts/start_web_demo.sh` — see [deploy.md §7](deploy.md) |
 
 When tests run: the git pre-commit hook (`.githooks/pre-commit`, enable once with `git config core.hooksPath .githooks`) runs ESLint on staged TS files (`pnpm lint` for all), Vitest and the Python page-scraper tests for staged changes. `.github/workflows/tests.yml` runs lint, typecheck, Vitest, the Python tests, the Next.js e2e suite and the UI layout check (`./scripts/check_ui.sh`) on every push and PR. `./scripts/merge_when_green.sh` merges a branch into `main` only after that run is green.

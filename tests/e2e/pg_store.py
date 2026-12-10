@@ -1,28 +1,29 @@
 """Postgres store for the browser e2e suite (Next.js + Postgres stack).
 
-Same methods as harness.MongoStore, returning documents in the Tracker's
-Mongo-era field names, so tests/e2e/test_*_e2e.py run unchanged:
+Returns documents in the Tracker's old (Mongo-era) field names, so
+tests/e2e/test_*_e2e.py read the same shapes they always did:
 
     E2E_STORE=pg_store:PostgresStore E2E_BASE_URL=http://127.0.0.1:3100 \\
         python3 -m unittest discover -s tests/e2e
 
-Seeding reuses harness.seed(): its inserts are recorded instead of written to
-Mongo, saved as a fixture file, and loaded through the same transform as the
+Seeding reuses harness.seed(): its inserts are recorded, saved as a fixture
+file, and loaded through the same transform as the
 real migration (`pnpm db contract:seed`). Only the local tracker_test
 database is ever touched.
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import psycopg
-from bson import json_util
 from psycopg.rows import dict_row
 
-from harness import seed
+from harness import ObjectId, seed
 
 ROOT = Path(__file__).resolve().parents[2]
 TEST_DB = os.getenv("E2E_PG_URL", "postgresql://tracker:tracker@127.0.0.1:54329/tracker_test")
@@ -42,7 +43,7 @@ class _RecordingCollection:
 
 
 class _RecordingDb:
-    """Stands in for a pymongo Database inside harness.seed()."""
+    """Records harness.seed()'s inserts (collection.insert_many / insert_one)."""
 
     def __init__(self):
         self.collections: dict[str, _RecordingCollection] = {}
@@ -55,6 +56,25 @@ class _RecordingDb:
 
     def __getattr__(self, name):
         return self.collections.setdefault(name, _RecordingCollection())
+
+
+def _ext_json(value):
+    """Relaxed Extended JSON, as `pnpm db contract:seed` (bson EJSON) reads it.
+
+    Ids become {"$oid"}; datetimes become {"$date"} in UTC with milliseconds.
+    A naive datetime is taken as UTC, like bson's json_util did.
+    """
+    if isinstance(value, ObjectId):
+        return {"$oid": str(value)}
+    if isinstance(value, datetime):
+        if value.tzinfo is not None:
+            value = value.astimezone(timezone.utc)
+        return {"$date": value.strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"}
+    if isinstance(value, dict):
+        return {k: _ext_json(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_ext_json(v) for v in value]
+    return value
 
 
 def _id(value) -> str:
@@ -75,7 +95,7 @@ class PostgresStore:
         recorder = _RecordingDb()
         seed(recorder)
         fixture = {"collections": {name: c.docs for name, c in recorder.collections.items()}}
-        Path(self.fixture_path).write_text(json_util.dumps(fixture, json_options=json_util.RELAXED_JSON_OPTIONS))
+        Path(self.fixture_path).write_text(json.dumps(_ext_json(fixture)))
         env = {**os.environ, "DATABASE_URL": TEST_DB, "DIRECT_DATABASE_URL": TEST_DB,
                "CONTRACT_FIXTURE": self.fixture_path}
         subprocess.run(["pnpm", "--silent", "db", "contract:seed"], cwd=ROOT, env=env, check=True,

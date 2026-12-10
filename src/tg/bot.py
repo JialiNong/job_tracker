@@ -27,14 +27,8 @@ from tg.client import telegram_send_kwargs  # noqa: E402
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 ALLOWED_USER_ID = int(os.getenv("TELEGRAM_ALLOWED_USER_ID"))
 
-# /jobs runs this. TRACKER_PIPELINE=postgres (after the cutover) runs the
-# Postgres pipeline instead (docs/pipeline.md); same arguments, same lock.
-USES_POSTGRES_PIPELINE = os.getenv("TRACKER_PIPELINE", "").strip().lower() == "postgres"
-PIPELINE_COMMAND = (
-    ["pnpm", "pipeline", "scrape"]
-    if USES_POSTGRES_PIPELINE
-    else ["./scripts/run_jobs.sh"]
-)
+# /jobs, /indeed and /linkedin run the Postgres pipeline (docs/pipeline.md).
+PIPELINE_COMMAND = ["pnpm", "pipeline", "scrape"]
 INDEED_DAY_CHOICES = INDEED_CONFIG["fromage_choices"]
 
 # Prevent overlapping pipeline runs (they share one debug Chrome)
@@ -118,7 +112,7 @@ async def _run_pipeline(
     """
     Run a scrape pipeline in the background; notify when done.
 
-    Match cards are pushed by scripts/run_jobs.sh itself after both lanes
+    Match cards are pushed by the pipeline itself after both lanes
     finish. The bot only sends Started / Done status here.
     """
     global _pipeline_running
@@ -246,7 +240,7 @@ async def jobs(update: Update, context: ContextTypes.DEFAULT_TYPE):
       /jobs 3 72 2    → Indeed 3 days, LinkedIn 72h, 2 pages per keyword
 
     Flow:
-      /jobs → "Started" → caffeinate -i ./scripts/run_jobs.sh [--days N] [--hours H] [--pages P]
+      /jobs → "Started" → pnpm pipeline scrape [--days N] [--hours H] [--pages P]
             → per-source scrape/match pings → match cards after both lanes
             → "Done"
     """
@@ -351,12 +345,6 @@ async def _single_lane(
     update: Update, context: ContextTypes.DEFAULT_TYPE, source: str, name: str
 ) -> None:
     if not is_allowed(update):
-        return
-    if not USES_POSTGRES_PIPELINE:
-        await _reply(
-            update,
-            f"/{source} needs TRACKER_PIPELINE=postgres. Use /jobs on the Mongo pipeline.",
-        )
         return
     script_args, window, err = _parse_single_lane_args(source, context.args)
     if err:

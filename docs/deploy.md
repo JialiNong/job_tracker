@@ -87,43 +87,10 @@ Vercel builds `main` at the same time, so the migration is not strictly first. K
 
 ## 5. During the week
 
-- Work in the Flask app as usual. The new app is read-only: a change there
-  is refused with "make this change in the current Tracker" (423), because
-  the next sync would overwrite it.
-- Compare both apps after a sync (GET requests only):
-
-  ```bash
-  python3 tests/contract/compare_live.py \
-      --old https://<render-app>.onrender.com --new https://<vercel-app>.vercel.app
-  ```
-
-  The username comes from `TRACKER_USERNAME` in `.env`; the password is
-  asked for (not echoed, so it stays out of the shell history).
-
-  Differences right after an edit in the Flask app are expected until the
-  next sync. Anything else: note it and fix it before the cutover.
-
-- Compare the scrapers (once or twice, same day). Never point the new
-  pipeline at Neon now: the nightly sync overwrites it. Use the local
-  Docker Postgres (`apps/web/.env.local` already points there):
-
-  ```bash
-  pnpm db:up
-  pnpm db from-mongo                      # snapshot; note the time, e.g. 10:00
-  ./scripts/run_jobs.sh                   # old pipeline -> Mongo; wait until it ends
-  PYTHON=/opt/miniconda3/bin/python3 pnpm pipeline scrape   # new -> local Postgres
-  PYTHONPATH=src python3 scripts/tools/compare_pipeline_runs.py --since "2026-11-21 10:00"
-  ```
-
-  Order matters: the snapshot first (otherwise the new run finds every
-  posting already saved and adds nothing), the new run after the old one
-  (both share `logs/pipeline.pid`). `PYTHON` must be an interpreter with
-  `psycopg` installed. The new run sends its own Telegram digest.
-  Expected differences: the new run scores LinkedIn "Viewed" cards (more
-  jobs), a few postings appear in one run only (search results change
-  between runs), AI scores move a little. Investigate a source with far
-  fewer postings, or many jobs that land in Tracker on one side and
-  Unmatched on the other.
+The parallel week is over: Render and Atlas are shut down, Neon is the live
+database, and the Flask app is gone. The comparison tooling from that week
+(`tests/contract/compare_live.py`, `scripts/tools/compare_pipeline_runs.py`,
+`scripts/run_jobs.sh`) has been removed from the repo.
 
 ## 6. Cutover (one evening)
 
@@ -149,8 +116,7 @@ Before you start: a backup of Atlas (snapshot or `mongodump`).
 5. Your computer: put `DATABASE_URL` (Neon direct string) in the repo-root
    `.env`; the pipeline reads it before `apps/web/.env.local`. Add
    `TRACKER_PIPELINE=postgres` to the same file and restart the Telegram
-   bot, so `/jobs` runs `pnpm pipeline scrape` instead of
-   `scripts/run_jobs.sh` (docs/pipeline.md).
+   bot, so `/jobs` runs `pnpm pipeline scrape` (docs/pipeline.md).
 6. Keep Render and Atlas running, untouched, for two weeks as a fallback,
    then shut them down. Do not log in to the Flask app meanwhile: its
    writes go to Mongo and never reach Neon.
@@ -237,5 +203,3 @@ DATABASE_URL=postgresql://tracker:tracker@127.0.0.1:54329/tracker_demo \
 ./scripts/start_web_demo.sh   # http://127.0.0.1:3001 , no login
 ```
 
-Flask + Mongo screenshot seed remains: `python3 scripts/db/seed_demo.py` and
-`./scripts/start_ui_demo.sh` (legacy only).

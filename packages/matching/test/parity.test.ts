@@ -1,7 +1,6 @@
 /**
  * The matcher's pure parts against the Python answers in
- * tests/contract/matching_cases.json (regenerate with
- * `PYTHONPATH=src python3 tests/contract/build_matching_cases.py`).
+ * tests/contract/matching_cases.json (a frozen snapshot).
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";

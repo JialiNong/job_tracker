@@ -111,7 +111,7 @@ Cursor and Claude already screened the posting. Running the matcher again would 
 
 ### Past decisions are the eval set
 
-Before I change a prompt, a weight, or a model, I re-score jobs I already marked applied or unsuitable (`python3 scripts/tools/eval_matcher.py`). The eval is my own Tracker history, not a public benchmark — that is a limitation, but it catches regressions against the taste the pipeline is for.
+Before I change a prompt, a weight, or a model, I re-score jobs I already marked applied or unsuitable (`pnpm --filter @tracker/pipeline eval`). The eval is my own Tracker history, not a public benchmark — that is a limitation, but it catches regressions against the taste the pipeline is for.
 
 ## Rewritten from Flask + MongoDB
 
@@ -122,7 +122,7 @@ Production is **Vercel + Neon**. The tracker started as Python (Flask, MongoDB A
 - **A read-only parallel week**, then a cutover. A nightly job copied Mongo into Neon until Neon became the live database. [deploy.md](docs/deploy.md).
 - **Scoring parity.** Matching was ported label by label, and old and new pipeline runs were compared on the same postings.
 
-Flask on Render and MongoDB Atlas stay up for one to two weeks as a fallback. Do not use that app: its writes go to Mongo and never reach Neon.
+Flask on Render and MongoDB Atlas were kept as a fallback for one to two weeks after the cutover, then shut down; the legacy Python app has been removed.
 
 The LinkedIn / Indeed browser scrapers are still Python (Chrome over CDP). They run on demand from my Mac; `pnpm pipeline scrape` starts them and writes their cards to Postgres.
 
@@ -137,8 +137,6 @@ The LinkedIn / Indeed browser scrapers are still Python (Chrome over CDP). They 
 **Infra and tooling:** Vercel · GitHub Actions · pnpm workspaces · Docker (local Postgres) · Vitest · Playwright
 
 **Still Python:** LinkedIn / Indeed scrapers (Chrome CDP) and the contract / E2E test runners.
-
-**Fallback only (1–2 weeks):** Flask + MongoDB Atlas + Render. Not the live tracker.
 
 ## Built with AI coding agents
 

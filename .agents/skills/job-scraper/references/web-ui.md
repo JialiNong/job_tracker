@@ -52,7 +52,7 @@ Look at the screenshots under the path the script prints (`/tmp/job-ui-chrome/` 
 
 If the script fails, fix the UI and re-run before finishing. Also run the page suite (`./scripts/run_tests.sh tracker|…`). Mention both in the final report.
 
-The check drives the React app (`tests/ui/check_tracker_chrome.py`). If you change ids/classes the CSS or the check depends on, update the check in the same change. Do not edit Flask templates as if they were the live UI.
+The check drives the React app (`tests/ui/check_tracker_chrome.py`). If you change ids/classes the CSS or the check depends on, update the check in the same change.
 
 ### First-load request order
 
