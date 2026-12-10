@@ -12,8 +12,11 @@ import random
 from collections import defaultdict
 from datetime import datetime, timedelta
 
-from core.job_origin import ORIGIN_AGENT, ORIGIN_API, ORIGIN_MANUAL
 from core.job_url import posting_key_fields
+
+ORIGIN_AGENT = "agent"
+ORIGIN_API = "api"
+ORIGIN_MANUAL = "manual"
 
 DEMO_TAG = "demo_seed"
 
