@@ -82,6 +82,8 @@ class TrackerListE2E(E2ECase):
 
     def test_select_all_then_clear_selection(self):
         self.page.goto(self.base + "/")
+        # The list loads after the page: "select all visible" before it selects nothing
+        expect(self.page.locator("#jobGrid .card")).to_have_count(3)
         self.page.click("#selectModeBtn")
         expect(self.page.locator("#selectModeBtn")).to_contain_text("Done selecting")
         self.page.click("#selectAllVisibleBtn")
@@ -91,6 +93,7 @@ class TrackerListE2E(E2ECase):
 
     def test_select_missing_ai_when_every_card_already_has_a_score(self):
         self.page.goto(self.base + "/")
+        expect(self.page.locator("#jobGrid .card")).to_have_count(3)
         self.page.click("#selectModeBtn")
         self.page.click("#selectMissingAiBtn")
         expect(self.page.locator("#toast")).to_contain_text("No missing-AI")
@@ -99,6 +102,7 @@ class TrackerListE2E(E2ECase):
     def test_select_missing_ai_picks_a_pending_stub(self):
         self.make_link_only(PENDING_ID)
         self.page.goto(self.base + "/")
+        expect(self.page.locator("#jobGrid .card")).to_have_count(3)
         self.page.click("#selectModeBtn")
         self.page.click("#selectMissingAiBtn")
         expect(self.page.locator("#toast")).to_contain_text("missing-AI")
