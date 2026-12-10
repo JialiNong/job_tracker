@@ -1,14 +1,13 @@
 /**
- * The local browser pipeline on Postgres (replaces scripts/run_jobs.sh after
- * the cutover; that script stays as it is for the Mongo stack).
+ * The local browser pipeline on Postgres.
  *
  *   pnpm pipeline scrape [--days 1|3|7|14] [--hours N] [--pages N] [--only indeed|linkedin]
  *
- * 1. One run at a time: logs/pipeline.pid, the same lock run_jobs.sh takes,
- *    so the two pipelines never start a second debug Chrome.
+ * 1. One run at a time: logs/pipeline.pid (core/pipeline_lock.py), so two
+ *    runs never start a second debug Chrome.
  * 2. Debug Chrome on CDP_PORT (reused if already open).
  * 3. Indeed and LinkedIn lanes in parallel: the Python scrapers (code
- *    unchanged) with TRACKER_STORE=postgres, then AI matching per source.
+ *    unchanged; they write to Postgres), then AI matching per source.
  *    --only runs a single lane (Telegram /indeed and /linkedin).
  * 4. Telegram digest of this run's new matches, macOS notification.
  */
@@ -132,7 +131,7 @@ function scrape(source: string, args: string[]): Promise<{ code: number; counts:
     const out = createWriteStream(join(LOG_DIR, `${source}_${fileStamp}.log`));
     const child = spawn(PYTHON, [`src/scrapers/${source}_scraper.py`, ...args], {
       cwd: ROOT,
-      env: { ...process.env, TRACKER_STORE: "postgres", PIPELINE_RUN_ID: runId },
+      env: { ...process.env, PIPELINE_RUN_ID: runId },
       stdio: ["ignore", "pipe", "pipe"],
     });
     child.stdout.pipe(out);

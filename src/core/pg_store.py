@@ -1,9 +1,9 @@
 """
 Postgres storage for the browser scrapers (LinkedIn / Indeed).
 
-The scrapers save through five functions from `core.db_mongo`; with
-TRACKER_STORE=postgres, `core.db_mongo` hands them these instead, so the
-scraper code itself does not change (docs/pg-schema.md has the tables).
+The scrapers save through five functions they import from `core.db_mongo`
+(a name kept so the scraper code does not change); that module re-exports
+these (docs/pg-schema.md has the tables).
 
 Rows are written the way the Mongo -> Postgres migration writes them
 (packages/db/src/transform.ts), so a job scraped after the cutover looks
@@ -37,7 +37,7 @@ def _connect():
 
         url = os.getenv("DATABASE_URL", "").strip()
         if not url:
-            raise RuntimeError("DATABASE_URL is not set (needed with TRACKER_STORE=postgres)")
+            raise RuntimeError("DATABASE_URL is not set (the scrapers write to Postgres)")
         _conn = psycopg.connect(url, autocommit=True, row_factory=dict_row)
     return _conn
 

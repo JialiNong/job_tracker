@@ -18,12 +18,15 @@ import time
 import unittest
 from datetime import datetime, timedelta
 
-from bson import ObjectId
-
 try:
     from playwright.sync_api import sync_playwright
 except ImportError:  # pragma: no cover
     sync_playwright = None
+
+
+class ObjectId(str):
+    """A 24-hex record id. pg_store writes it to the seed fixture as {"$oid": …}."""
+
 
 USERNAME = "e2e"
 PASSWORD = "e2e-password"
