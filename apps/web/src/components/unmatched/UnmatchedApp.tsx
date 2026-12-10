@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { type UnmatchedJob, type UnmatchedPage, pagesApi } from "@/lib/pages/api";
 import { groupByDay, groupHeading, presetRange } from "@/lib/tracker/format";
 import { UnmatchedCard } from "./UnmatchedCard";
+import { useHydratedMarker } from "@/components/hooks/useHydratedMarker";
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 600;
@@ -41,6 +42,7 @@ const SCORES: [string, string][] = [["all", "All Scores"], ["0-3", "0–3 Hard R
 const truthy = (v: string) => ["1", "true", "yes"].includes(v.toLowerCase());
 
 export function UnmatchedApp() {
+  useHydratedMarker();
   const [f, setParams, rawParams] = useQueryParams(DEFAULTS);
   const client = useQueryClient();
   const toast = useToast();
@@ -108,6 +110,8 @@ export function UnmatchedApp() {
       toast(pinned.error.message || "Job not found on Unmatched", "err");
       return;
     }
+    // One-shot reaction to ?open= once its card has loaded; it also edits the URL and scrolls, so it stays an effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setExpandedId(openId);
     setFlashId(openId);
     setTimeout(() => setFlashId(""), 2800);
@@ -286,7 +290,8 @@ function FilterPopover({ changed, onPick, closeOn, children }: {
   }, [open]);
   const pick: Pick = (key, value, extra = {}) => {
     onPick(key, value, extra);
-    if (closeOn(key, value)) { setOpen(false); buttonRef.current?.focus(); }
+    // By id, not buttonRef: pick runs inside the render prop, where reading a ref would make React Compiler skip this component
+    if (closeOn(key, value)) { setOpen(false); document.getElementById("filterBtn")?.focus(); }
   };
   return (
     <div className="filter-pop" ref={wrapRef}>

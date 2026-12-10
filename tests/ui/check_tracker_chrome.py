@@ -31,6 +31,7 @@ from harness import (  # noqa: E402
     USERNAME,
     Stack,
     launch_browser,
+    wait_hydrated_after_goto,
 )
 
 try:
@@ -231,6 +232,7 @@ def new_page(browser, state, *, phone):
     ctx = browser.new_context(**kwargs)
     ctx.set_default_timeout(12_000)
     page = ctx.new_page()
+    wait_hydrated_after_goto(page)
     # Overview charts animate on first paint; freeze them so screenshots
     # and height checks see the finished layout.
     page.emulate_media(reduced_motion="reduce")

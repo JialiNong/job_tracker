@@ -69,19 +69,18 @@ export function Heatmap({ days, onOpenAppliedDay }: { days: DayStats[]; onOpenAp
     setCellSize(fitted >= 8 ? Math.min(fitted, maxCell) : undefined);
   }, [body.width, weeks.length, wide, phone, bodyRef]);
 
-  const onCell = (day: string, data: DayStats) => {
+  const onCell = (day: string, data: DayStats, at: number) => {
     setPicked(day);
     if (!touch) {
       if (data.applied) window.open(appliedDayUrl(day), "_blank", "noopener");
       return;
     }
-    const now = Date.now();
-    if (data.applied && lastTap.current.day === day && now - lastTap.current.at < DOUBLE_TAP_MS) {
+    if (data.applied && lastTap.current.day === day && at - lastTap.current.at < DOUBLE_TAP_MS) {
       lastTap.current = { day: "", at: 0 };
       onOpenAppliedDay(day);
       return;
     }
-    lastTap.current = { day, at: now };
+    lastTap.current = { day, at };
   };
 
   const agentN = detail?.agent_unmatched ?? 0;
@@ -114,7 +113,7 @@ export function Heatmap({ days, onOpenAppliedDay }: { days: DayStats[]; onOpenAp
                     return (
                       <button
                         key={date} type="button" className={cls} data-date={date} title={stats + hint}
-                        onMouseEnter={() => setPicked(date)} onClick={() => onCell(date, data)}
+                        onMouseEnter={() => setPicked(date)} onClick={(e) => onCell(date, data, e.timeStamp)}
                       />
                     );
                   })}

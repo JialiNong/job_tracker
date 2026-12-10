@@ -4,7 +4,7 @@ description: >-
   TypeScript and Next.js 15 App Router conventions for this pnpm monorepo
   (apps/web, packages/core, matching, pipeline, db). Use when editing
   React pages, route handlers, Prisma, Vitest, or workspace packages.
-  Not NestJS. Enforces layer splits, React Compiler (no useMemo),
+  Not NestJS. Covers layer splits, project decisions lint cannot check,
   NodeNext .js imports in packages, and the 500/700-line file split.
 ---
 
@@ -16,13 +16,12 @@ This repo is **Next.js 15** (App Router) + **React 19** + **TypeScript 5.8**. It
 
 ## Project decisions (the model's default would differ)
 
-Only rules where this repo departs from a typical default. Generic TS / React style is not repeated here; the compiler (`strict`, `noUncheckedIndexedAccess` in packages) enforces the rest.
+Only rules where this repo departs from a typical default and no tool enforces it. `pnpm lint` (root `eslint.config.mjs`) already blocks `useMemo` / `useCallback` (React Compiler is on), client imports of Prisma / `@/server`, and the package layer imports below; `tsc` enforces `strict`. If lint reports `react-hooks/*`, React Compiler is skipping that component: fix the pattern rather than disable the rule.
 
 - Named exports. Default export only where Next.js requires it (`page.tsx`, `layout.tsx`, `route.ts`, `middleware.ts`, `next.config.ts`). No `any` without a one-line comment saying why.
 - **Relative imports in `packages/*` keep the `.js` suffix** (`./status.js` for `status.ts`; NodeNext). `apps/web` uses `@/…` without a suffix.
 - Next.js 15: `params` and `searchParams` are **Promises**: `const { id } = await params`.
 - Authenticated JSON routes: `export const dynamic = "force-dynamic"`.
-- **React Compiler is on** (`experimental.reactCompiler` in `next.config.ts`): do **not** add `useMemo` / `useCallback`; the compiler memoizes.
 - `"use client"` only at the interactive boundary. `page.tsx` stays a server component that loads CSS + `<Providers>` + `<Suspense>` around the client app.
 - Adjusting state during render to sync from the URL is OK (see `TrackerApp` search box). Do not add an effect for that.
 
@@ -45,12 +44,11 @@ src/                        Python scrapers + Flask fallback only
 | Smell | What to do |
 |-------|------------|
 | Route handler grows query/filter logic | Move to `@/server/…`; keep the route as parse → call → `NextResponse` |
-| Client component imports `@tracker/db` or `@/server/*` | Stop. Call `/api/…` through `@/lib/…/api.ts` |
 | Status / date / country rules next to Prisma | Move to `@tracker/core` so Vitest needs no database |
 | Copying title / language / match-gate logic | Extend `@tracker/matching` or `@tracker/pipeline` |
 | New Nest-style `services/` / `modules/` tree under `app/` | Do not. Use `server/` + packages |
 
-`packages/core` must not import `db`, `matching`, `pipeline`, or `apps/web`. `matching` may use `core` only.
+Import direction is enforced by `pnpm lint`.
 
 ## File size, reuse, and structure (hard rule)
 

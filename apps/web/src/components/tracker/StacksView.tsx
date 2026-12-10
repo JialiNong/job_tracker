@@ -4,7 +4,8 @@
  * with how many of each group were rejected. Numbers come from the server's
  * cache (refreshed nightly); Recompute rebuilds it from every JD.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useStoredChoice } from "@/components/hooks/useStoredChoice";
 import { useRecomputeStacks, useStacks } from "@/lib/tracker/queries";
 import { COPY, type Lang, SMALL_SAMPLE, type StacksCopy } from "@/lib/tracker/stacks-copy";
 import type { StackRow, StackSummary } from "@/lib/tracker/types";
@@ -70,14 +71,7 @@ export function StacksView({ open }: { open: boolean }) {
   const stacks = useStacks(open);
   const recompute = useRecomputeStacks();
   const [range, setRange] = useState<"all" | "settled">("all");
-  const [lang, setLangState] = useState<Lang>("en");
-  useEffect(() => {
-    try { if (localStorage.getItem(LANG_KEY) === "zh") setLangState("zh"); } catch { /* storage blocked */ }
-  }, []);
-  const setLang = (next: Lang) => {
-    setLangState(next);
-    try { localStorage.setItem(LANG_KEY, next); } catch { /* private mode: keep it for this visit */ }
-  };
+  const [lang, setLang] = useStoredChoice<Lang>(LANG_KEY, "en", ["en", "zh"]);
 
   const t = COPY[lang];
   const data = stacks.data;

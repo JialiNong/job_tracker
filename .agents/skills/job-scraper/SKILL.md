@@ -40,8 +40,8 @@ Adding a value to an allowlist that a token route already checks (e.g. a new age
 | When | What runs | Who |
 |------|-----------|-----|
 | While editing | Only the unit tests for the package you touched, per the tier above | Agent |
-| `git commit` | `.githooks/pre-commit`: Vitest for every package + Python scraper unit tests (~15 s) | Git hook |
-| Push to a branch / PR | `.github/workflows/tests.yml`: typecheck, Vitest, Python unit tests, Next.js e2e, UI layout check, on a throwaway Postgres | CI |
+| `git commit` | `.githooks/pre-commit`: ESLint on staged files, Vitest for every package, Python scraper unit tests (~15 s) | Git hook |
+| Push to a branch / PR | `.github/workflows/tests.yml`: lint, typecheck, Vitest, Python unit tests, Next.js e2e, UI layout check, on a throwaway Postgres | CI |
 | Layout tier, while iterating | `./scripts/check_ui.sh` (phone + desktop overlay / layout contracts, screenshots to look at) | Agent |
 | Matcher rules or weights | `python3 scripts/tools/eval_matcher.py` | Agent |
 

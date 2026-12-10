@@ -51,11 +51,13 @@ export function Rail({ stats }: { stats: Stats | null }) {
   const [barRef, barSize] = useElementSize<HTMLDivElement>();
   const compact = useMediaQuery("(max-width: 760px)");
   const [narrow, setNarrow] = useState<Set<Key>>(new Set());
-  const segRefs = useRef(new Map<Key, HTMLDivElement>());
+  const railRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     const next = new Set<Key>();
-    for (const [key, seg] of segRefs.current) {
+    const segs = railRef.current?.querySelectorAll<HTMLElement>(".seg[data-key]") ?? [];
+    for (const seg of segs) {
+      const key = seg.dataset.key as Key;
       if (parts[key].count === 0) continue;
       const label = seg.querySelector<HTMLElement>(":scope > .seg-label");
       const inner = seg.querySelector<HTMLElement>(":scope > .seg");
@@ -65,6 +67,8 @@ export function Rail({ stats }: { stats: Stats | null }) {
       if (compact || need > room) next.add(key);
     }
     if (parts.offer.count === 0) next.add("offer"); // Offer is always listed, even at 0
+    // Measured after layout, before paint: the documented useLayoutEffect case, not derived state
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNarrow((prev) => (prev.size === next.size && [...next].every((k) => prev.has(k)) ? prev : next));
   }, [barSize.width, compact, stats]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -78,7 +82,6 @@ export function Rail({ stats }: { stats: Stats | null }) {
   const seg = (key: Key, children?: ReactNode) => (
     <div
       className={narrow.has(key) ? `seg seg-${key} narrow` : `seg seg-${key}`} data-key={key}
-      ref={(el) => { if (el) segRefs.current.set(key, el); else segRefs.current.delete(key); }}
       style={{ width: parts[key].width }} hidden={parts[key].count === 0} title={parts[key].title}
     >
       <div className="seg-label">{label(key, true)}</div>
@@ -87,7 +90,7 @@ export function Rail({ stats }: { stats: Stats | null }) {
   );
 
   return (
-    <section className="funnel-bar" id="funnelBar" aria-label="Pipeline">
+    <section className="funnel-bar" id="funnelBar" aria-label="Pipeline" ref={railRef}>
       <div className="rail-head">
         <span className="rail-total" id="f-clicked">{stats ? fmt(opened) : "–"}</span>
         <span className="rail-total-label">jobs opened after the title check. The bar below is all of them, to scale.</span>

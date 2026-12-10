@@ -6,10 +6,12 @@ import { PageSide } from "@/components/shell/PageNav";
 import { useToast } from "@/components/ui/Toast";
 import { type TimeoutJob, pagesApi } from "@/lib/pages/api";
 import { safeUrl } from "@/lib/tracker/format";
+import { useHydratedMarker } from "@/components/hooks/useHydratedMarker";
 
 const KEY = ["timeouts"] as const;
 
 export function TimeoutsApp() {
+  useHydratedMarker();
   const [f, setParams] = useQueryParams({ source: "all", status: "open" });
   const client = useQueryClient();
   const toast = useToast();

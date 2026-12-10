@@ -7,10 +7,11 @@
  * scraper, which only runs locally; this server answers 503 and the banner
  * says so.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PageSide } from "@/components/shell/PageNav";
 import { type LogRun, type LookupResult, pagesApi } from "@/lib/pages/api";
 import { RECOMMENDED_BY_LABEL } from "@/lib/tracker/format";
+import { useHydratedMarker } from "@/components/hooks/useHydratedMarker";
 
 // Keys match @tracker/core AGENTS (checked in test/format.test.ts)
 const AGENT_NAMES = Object.values(RECOMMENDED_BY_LABEL).join(", ");
@@ -41,6 +42,9 @@ function normalizePastedUrl(raw: string): string {
 }
 
 const parseUrlLines = (raw: string) => raw.split("\n").map(normalizePastedUrl).filter((u) => /^https?:\/\//i.test(u));
+
+/* The date only needs reading, not watching: nothing to subscribe to. */
+const noSubscribe = () => () => {};
 
 function todayIsoDate() {
   const d = new Date();
@@ -76,8 +80,11 @@ function Spinner() {
 }
 
 export function ManualApplyApp() {
+  useHydratedMarker();
   const [status, setStatus] = useState<"pending" | "applied">("pending");
-  const [appliedDate, setAppliedDate] = useState("");
+  // null = untouched: show today in the browser's calendar ("" on the server, so hydration matches)
+  const [appliedDate, setAppliedDate] = useState<string | null>(null);
+  const today = useSyncExternalStore(noSubscribe, todayIsoDate, () => "");
   const [recommendedBy, setRecommendedBy] = useState("");
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
@@ -93,8 +100,6 @@ export function ManualApplyApp() {
   const lookupTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pollTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // Applied date defaults to today in the browser's calendar (set after mount: no SSR mismatch)
-  useEffect(() => setAppliedDate(todayIsoDate()), []);
   useEffect(() => () => { clearTimeout(lookupTimer.current); clearTimeout(pollTimer.current); }, []);
   useEffect(() => {
     const el = logRef.current;
@@ -191,7 +196,7 @@ export function ManualApplyApp() {
     lookupSeq.current += 1;
     lastLookupKey.current = "";
     setUrlText(""); setTitle(""); setCompany(""); setLocation(""); setRecommendedBy("");
-    setStatus("pending"); setAppliedDate(todayIsoDate());
+    setStatus("pending"); setAppliedDate(null);
     setBanner(null); setLog(null); setCounts(""); setBusy(false);
   };
 
@@ -257,7 +262,7 @@ export function ManualApplyApp() {
     try {
       await pagesApi.logJobs({
         urls, status, mode: linkOnly ? "link_only" : "scrape", recommended_by: recommendedBy,
-        applied_date: status === "applied" ? appliedDate : "", title: title.trim(), company: company.trim(), location: location.trim(),
+        applied_date: status === "applied" ? appliedDate ?? today : "", title: title.trim(), company: company.trim(), location: location.trim(),
       });
       poll([], submitted);
     } catch (err) {
@@ -292,7 +297,7 @@ export function ManualApplyApp() {
               </div>
               <div id="appliedDateGroup" className={status === "applied" ? "visible" : undefined}>
                 <label htmlFor="appliedDate">Applied on <span className="label-hint">· blank = today</span></label>
-                <input type="date" id="appliedDate" className="option-input" value={appliedDate} onChange={(e) => setAppliedDate(e.target.value)} />
+                <input type="date" id="appliedDate" className="option-input" value={appliedDate ?? today} onChange={(e) => setAppliedDate(e.target.value)} />
               </div>
               <div className="option-group">
                 <label htmlFor="recommendedBy">Recommended by AI agent</label>

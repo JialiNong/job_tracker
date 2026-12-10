@@ -29,6 +29,7 @@ import { Toolbar } from "./Toolbar";
 import { TrackerContext } from "./TrackerContext";
 import { useFilters } from "./useFilters";
 import { useRunAi } from "./useRunAi";
+import { useHydratedMarker } from "@/components/hooks/useHydratedMarker";
 
 const SEARCH_DEBOUNCE_MS = 600; // wait until typing pauses
 const VIEWS = [
@@ -40,6 +41,7 @@ type View = (typeof VIEWS)[number]["view"];
 const BATCH_DELETE_MAX = 80; // the API's cap per request
 
 export function TrackerApp() {
+  useHydratedMarker();
   const toast = useToast();
   const dialog = useDialog();
   const client = useQueryClient();
@@ -98,6 +100,8 @@ export function TrackerApp() {
     openHandled.current = true;
     dropParam("open");
     if (pinnedQuery.error) return toast(pinnedQuery.error.message || "Job not found", "err");
+    // One-shot reaction to ?open= once its card has loaded; it also edits the URL and scrolls, so it stays an effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setExpandedId(openId);
     setFlashId(openId);
     setTimeout(() => setFlashId(""), 2800);
