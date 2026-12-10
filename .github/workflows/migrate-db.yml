@@ -1,0 +1,87 @@
+# Apply Prisma migrations to the production (and demo) Neon databases when a
+# new migration lands on main, so a schema change never needs a manual
+# `prisma migrate deploy` from the Mac.
+#
+# Secrets (repository):
+#   DIRECT_DATABASE_URL      — Neon *direct* (non-pooled) string for production
+#                              (docs/deploy.md §4). Migrations take advisory
+#                              locks; use the direct host, not the pooler.
+#   DEMO_DIRECT_DATABASE_URL — same for the *_demo database (already used by
+#                              reseed-demo.yml); the demo job is skipped without it.
+#
+# Order: Vercel builds main in parallel with this run. A migration (~1 min with
+# install) usually finishes before the Vercel build (~2–3 min), but that is not
+# guaranteed. Keep migrations additive (new nullable column / table), so old
+# code keeps working on the new schema; for anything else, run this workflow
+# by hand (Actions → Migrate database → Run workflow) before merging.
+#
+# Not in the Vercel build command on purpose: preview deploys of every branch
+# would migrate production.
+name: Migrate database
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/db/prisma/migrations/**"
+      - "packages/db/prisma/schema.prisma"
+  workflow_dispatch:
+
+concurrency:
+  group: migrate-db
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migrate ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: production
+            secret: DIRECT_DATABASE_URL
+            required: true
+          - target: demo
+            secret: DEMO_DIRECT_DATABASE_URL
+            required: false
+    env:
+      DATABASE_URL: ${{ secrets[matrix.secret] }}
+      DIRECT_DATABASE_URL: ${{ secrets[matrix.secret] }}
+    steps:
+      - name: Check secret
+        id: secret
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            echo "OK ${{ matrix.secret }} (${#DATABASE_URL} chars)"; echo "present=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ matrix.required }}" = "true" ]; then
+            echo "::error::Missing repository secret ${{ matrix.secret }}"; exit 1
+          else
+            echo "Skipping ${{ matrix.target }}: ${{ matrix.secret }} not set"; echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.secret.outputs.present == 'true'
+
+      - uses: pnpm/action-setup@v4
+        if: steps.secret.outputs.present == 'true'
+
+      - uses: actions/setup-node@v5
+        if: steps.secret.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.secret.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Pending migrations
+        if: steps.secret.outputs.present == 'true'
+        # Exit code 1 only means "something is pending"; the log is what matters
+        run: pnpm --filter @tracker/db exec prisma migrate status || true
+
+      - name: Apply migrations
+        if: steps.secret.outputs.present == 'true'
+        run: pnpm --filter @tracker/db exec prisma migrate deploy

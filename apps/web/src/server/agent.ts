@@ -13,14 +13,18 @@
  * the same posting pushed again with a new short link is a duplicate), and
  * listed as "needs link": the user pastes the real viewjob link on the card.
  *
+ * An optional `tech_stack` ({frontend: [...], backend: [...]}) is kept on the
+ * posting so the card row shows it without a JD. It only fills an empty
+ * stack: a later push never overwrites what is stored.
+ *
  * Every call is recorded in agent_push_runs for the Tracker's daily banner.
  */
 import { createHash } from "node:crypto";
 import {
   companyKey, detectSource, expandShortJobUrl, isHttpUrl, isShortJobUrl, normalizeManualIdentity, normalizeRecommendReason,
-  normalizeRecommendedBy, now as clockNow, resolveJobId,
+  normalizeRecommendedBy, normalizeTechStack, now as clockNow, resolveJobId, type TechStack,
 } from "@tracker/core";
-import type { Prisma, PrismaClient } from "@tracker/db/client";
+import { Prisma, type PrismaClient } from "@tracker/db/client";
 import { type KnownJob, lookupKnownJob, openPath } from "./known-jobs";
 import { saveLinkOnly } from "./link-only";
 
@@ -81,6 +85,19 @@ function existingRow(url: string, jobId: string, hit: KnownJob) {
   };
 }
 
+/** Store the agent's stack on a posting that has none yet (never overwrites). */
+async function fillTechStack(prisma: PrismaClient, postingId: string | undefined, stack: TechStack | null) {
+  if (!postingId || !stack) return;
+  try {
+    await prisma.job.updateMany({
+      where: { id: postingId, techStack: { equals: Prisma.DbNull } },
+      data: { techStack: stack as unknown as Prisma.InputJsonValue },
+    });
+  } catch (err) {
+    console.error("agent push: could not store tech_stack", err); // display-only: the push goes on
+  }
+}
+
 export async function logAgentJobs(prisma: PrismaClient, jobs: unknown[], defaultAgent: string) {
   const out = {
     ok: [] as string[], skipped: [] as string[], failed: [] as string[],
@@ -114,6 +131,7 @@ export async function logAgentJobs(prisma: PrismaClient, jobs: unknown[], defaul
     }
     if (!jobId) { fail(url, isShortJobUrl(url) ? "short_link_unresolved" : "no_job_id"); continue; }
     const agent = normalizeRecommendedBy(item.recommended_by) || defaultAgent;
+    const techStack = normalizeTechStack(item.tech_stack);
 
     const hit = await lookupKnownJob(prisma, jobId, source, pinned ? undefined : url);
     if (hit) {
@@ -127,6 +145,7 @@ export async function logAgentJobs(prisma: PrismaClient, jobs: unknown[], defaul
           data: { agentRecommendedBy: agent, agentRecommendedAt: clockNow(), ...(reason ? { agentRecommendReason: reason } : {}) },
         });
       }
+      if (hit.stage !== "timeout") await fillTechStack(prisma, hit.jobId, techStack);
       out.skipped.push(url);
       out.existing.push(existingRow(url, jobId, hit));
       continue;
@@ -138,6 +157,7 @@ export async function logAgentJobs(prisma: PrismaClient, jobs: unknown[], defaul
     });
     if (saved.ok.includes(url) || saved.skipped.includes(url)) {
       const card = await lookupKnownJob(prisma, jobId, source, pinned ? undefined : url);
+      if (card && card.stage !== "timeout") await fillTechStack(prisma, card.jobId, techStack);
       if (saved.ok.includes(url)) {
         out.ok.push(url);
         if (pinned && card?.on_tracker) out.needs_link.push({ card_id: card._id, url, title, company });

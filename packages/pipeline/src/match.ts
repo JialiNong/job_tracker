@@ -18,7 +18,7 @@ import {
   type Analysis, type LlmClient, type ModelSettings, OutOfCreditsError, evaluate, isBlockedMatchCompany,
   scrubBulletLocation, toAnalysis,
 } from "@tracker/matching";
-import { prismaCompanyCache, profileKeyOf, saveAnalysis } from "./analysis-store.js";
+import { fillTechStackFromJd, prismaCompanyCache, profileKeyOf, saveAnalysis } from "./analysis-store.js";
 import { newRecordId } from "./ids.js";
 
 /** Older postings than this (scraped -> scored) do not go onto the Tracker automatically. */
@@ -141,6 +141,7 @@ export async function matchNewJobs(prisma: PrismaClient, opts: MatchOptions): Pr
     if (!analysis) {
       log("⚠ AI analysis failed — marked so it is not retried forever");
       await saveAnalysis(prisma, { jobId: job.id, analysis: FAILED_ANALYSIS, model, trigger: "pipeline", profileKey: null, state: "failed" });
+      await fillTechStackFromJd(prisma, job.id, job.title, job.description); // the regex needs no AI
       summary.failed += 1;
       continue;
     }
@@ -169,6 +170,7 @@ export async function matchNewJobs(prisma: PrismaClient, opts: MatchOptions): Pr
         });
       }
     });
+    await fillTechStackFromJd(prisma, job.id, job.title, job.description);
     if (onTracker) {
       summary.matched += 1;
       summary.matchedCardIds.push(cardId);

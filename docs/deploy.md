@@ -79,6 +79,12 @@ Repository **Settings → Secrets and variables → Actions**:
 
 The sync logs counts only (`--quiet`): no job names or ids in the Actions log.
 
+### Schema migrations (automatic)
+
+`migrate-db.yml` runs `prisma migrate deploy` on production (`DIRECT_DATABASE_URL`) and on the demo database (`DEMO_DIRECT_DATABASE_URL`, skipped if unset) whenever a push to `main` changes `packages/db/prisma/`. You can also start it by hand: **Actions → Migrate database → Run workflow**.
+
+Vercel builds `main` at the same time, so the migration is not strictly first. Keep migrations additive (a new nullable column or table): the old code keeps working on the new schema, and the new code finds its column once the run is done. For a migration that renames or drops something, run the workflow by hand from the branch (or `DATABASE_URL="$DIRECT_DATABASE_URL" pnpm --filter @tracker/db exec prisma migrate deploy` from the Mac) **before** merging. It is not in the Vercel build command on purpose: preview deploys of every branch would migrate production.
+
 ## 5. During the week
 
 - Work in the Flask app as usual. The new app is read-only: a change there

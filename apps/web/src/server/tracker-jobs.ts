@@ -19,7 +19,7 @@
  */
 import {
   LINK_ONLY_ANALYSIS, TIMEOUT_STUB_ANALYSIS, berlinDayBounds, companyHistoryItem, companyMatchKey, countryFilterKeys,
-  jobCountry, matchesStatusFilter, normalizeOrigin, serializeJob, type TrackerJob,
+  jobCountry, matchesStatusFilter, normalizeOrigin, normalizeTechStack, serializeJob, type TrackerJob,
 } from "@tracker/core";
 import type { CompanyProfile, Prisma, PrismaClient } from "@tracker/db/client";
 
@@ -235,6 +235,7 @@ export function toTrackerJob(row: FullRow, fromTimeout = false): TrackerJob & Re
     from_unmatched: row.fromUnmatched,
     application_timeline: row.events.map((e) => ({ step: e.step, at: e.at })),
     ...ai,
+    tech_stack: normalizeTechStack(job.techStack),
   };
 }
 
@@ -276,7 +277,10 @@ async function serializePage(prisma: PrismaClient, ids: string[], all: LightCard
   const ordered = ids.map((id) => byId.get(id)).filter((r): r is FullRow => !!r);
   const fromTimeout = await timeoutAddedKeys(prisma, ordered);
   return attachCompanyHistory(
-    ordered.map((r) => serializeJob(toTrackerJob(r, fromTimeout.has(`${r.job.source}\u0000${r.job.externalId}`)))), all,
+    ordered.map((r) => {
+      const card = toTrackerJob(r, fromTimeout.has(`${r.job.source}\u0000${r.job.externalId}`));
+      return { ...serializeJob(card), tech_stack: card.tech_stack };
+    }), all,
   );
 }
 

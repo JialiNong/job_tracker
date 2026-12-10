@@ -99,6 +99,18 @@ describe("matchNewJobs", () => {
     expect(w.currentAnalysis!.matchScore).toBeLessThan(7);
   });
 
+  it("fills jobs.tech_stack from the JD, but never over an agent's stack", async () => {
+    const jd = (t: string) => `${t} at Acme. We use React and Next.js with a Node.js and Java backend. ${EN}`;
+    const fresh = await addPosting("Stack Frontend Engineer", { description: jd("Stack Frontend Engineer") });
+    const agentStack = { frontend: ["Vue"], backend: ["Go"] };
+    const pushed = await addPosting("Pushed Frontend Engineer", { description: jd("Pushed Frontend Engineer"), techStack: agentStack });
+    const { client } = fakeClient({});
+    await run(client);
+    const stack = async (id: string) => (await prisma.job.findUniqueOrThrow({ where: { id }, select: { techStack: true } })).techStack;
+    expect(await stack(fresh)).toEqual({ frontend: ["React", "Next.js"], backend: ["Node.js", "Java"] });
+    expect(await stack(pushed)).toEqual(agentStack);
+  });
+
   it("counts a single weak posting as belowThreshold with no new card", async () => {
     await addPosting("Only Weak Backend", {
       source: "arbeitnow", scrapedAt: new Date(),
