@@ -10,23 +10,21 @@ description: >-
 
 # Next.js + TypeScript
 
-Read this skill before changing `apps/web` or `packages/*`. Product rules (funnel, impact check, phone UI) stay in the **job-scraper** skill.
+Read this skill before changing `apps/web` or `packages/*`. Product rules, change tiers and test triggers are in the **job-scraper** skill.
 
 This repo is **Next.js 15** (App Router) + **React 19** + **TypeScript 5.8**. It is not NestJS: no modules, `@Injectable`, or Nest controllers.
 
-## Syntax (current, match the tree)
+## Project decisions (the model's default would differ)
 
-- ESM only (`"type": "module"`). Named exports. Default export only for Next.js `page.tsx` / `layout.tsx` / `route.ts` / `middleware.ts` / `next.config.ts`.
-- `strict: true`. In `packages/*` also `noUncheckedIndexedAccess`. Do not add `any` without a one-line comment saying why.
-- `import type` for types. Prefer `satisfies` (Prisma `select`) and `as const` (tab lists) over wide assertions.
-- `async`/`await`. Early return. `??` / `?.`. No `var`.
-- Target: packages **ES2023** + **NodeNext**; `apps/web` **ES2022** + bundler resolution + `@/*` → `apps/web/src/*`.
-- **Relative imports in `packages/*` keep the `.js` suffix** (`./status.js` for `status.ts`). `apps/web` does **not** use that suffix; use `@/…`.
-- Next.js 15: `params` and `searchParams` are **Promises** — `const { id } = await params`.
+Only rules where this repo departs from a typical default. Generic TS / React style is not repeated here; the compiler (`strict`, `noUncheckedIndexedAccess` in packages) enforces the rest.
+
+- Named exports. Default export only where Next.js requires it (`page.tsx`, `layout.tsx`, `route.ts`, `middleware.ts`, `next.config.ts`). No `any` without a one-line comment saying why.
+- **Relative imports in `packages/*` keep the `.js` suffix** (`./status.js` for `status.ts`; NodeNext). `apps/web` uses `@/…` without a suffix.
+- Next.js 15: `params` and `searchParams` are **Promises**: `const { id } = await params`.
 - Authenticated JSON routes: `export const dynamic = "force-dynamic"`.
-- React 19 + **React Compiler** (`experimental.reactCompiler` in `next.config.ts`): do **not** add `useMemo` / `useCallback`. The compiler memoizes.
-- `"use client"` only at the interactive boundary (hooks, events, TanStack Query). `page.tsx` stays a server component that loads CSS + `<Providers>` + `<Suspense>` around the client app.
-- Adjusting state during render to sync from the URL is OK (see `TrackerApp` search box). Do not invent effects for that.
+- **React Compiler is on** (`experimental.reactCompiler` in `next.config.ts`): do **not** add `useMemo` / `useCallback`; the compiler memoizes.
+- `"use client"` only at the interactive boundary. `page.tsx` stays a server component that loads CSS + `<Providers>` + `<Suspense>` around the client app.
+- Adjusting state during render to sync from the URL is OK (see `TrackerApp` search box). Do not add an effect for that.
 
 ## Layers (hard rule)
 
@@ -56,7 +54,7 @@ src/                        Python scrapers + Flask fallback only
 
 ## File size, reuse, and structure (hard rule)
 
-Same numbers as the rest of the repo: past **~500 lines**, look for a split; at **~700 lines**, split in the same PR unless the bulk is a data table.
+Applies to TypeScript and Python: past **~500 lines**, look for a split; at **~700 lines**, split in the same PR unless the bulk is a data table.
 
 Split by **responsibility**, not line cuts. Related files go in a folder (`components/tracker/card/`, `components/tracker/overview/`). A page that is still one component stays one file.
 
@@ -72,7 +70,7 @@ Split by **responsibility**, not line cuts. Related files go in a folder (`compo
 - Fonts: EB Garamond + Plus Jakarta Sans (see `layout.tsx`). Phone control height: `--phone-ctrl-h` in `static/css/base.css`.
 - Match existing solid primary buttons and density. Do **not** apply a generic “distinctive redesign” skill to this tracker.
 - Filters live in the URL. Server data lives in **TanStack Query**; after a write, **invalidate** — do not hand-patch the list.
-- Phone vs desktop and `./scripts/check_ui.sh`: job-scraper skill **Web UI**.
+- Phone vs desktop and `./scripts/check_ui.sh`: job-scraper `references/web-ui.md`.
 
 ## Data and auth
 
@@ -86,15 +84,15 @@ Split by **responsibility**, not line cuts. Related files go in a folder (`compo
 ## Tests for TS changes
 
 - Unit: Vitest in the same package (`apps/web/test`, `packages/*/test`). No real Postgres in `@tracker/core` / matching / web unit tests. Mock Prisma or test pure functions.
-- After a web change, `./scripts/run_tests.sh` for that page (see `AGENTS.md`). E2E is `./scripts/run_e2e_next.sh` (Next.js + throwaway Postgres), not the old Flask `run_e2e.sh`.
-- Overlay / viewport contracts stay in `./scripts/check_ui.sh`, not in E2E.
+- While editing, run only the package you touched (`pnpm --filter <pkg> test`). The pre-commit hook runs every Vitest package; CI runs Vitest + e2e on push. Which change needs what: **Change tiers** in the job-scraper skill.
+- E2E is `./scripts/run_e2e_next.sh` (Next.js + throwaway Postgres). Run it locally only to debug a CI failure or when the user asks.
+- Overlay / viewport contracts stay in `./scripts/check_ui.sh`, not in E2E (Layout tier only).
 - Matching or weight changes: keep `docs/matching_rules.md`, `packages/matching` schema, and `MATCH_WEIGHTS` aligned; run `python3 scripts/tools/eval_matcher.py` when the eval still applies.
-- **No coverage % gate.** A global Vitest number for `apps/web` looks low because route handlers and React pages are hit by contract + e2e, not unit tests. Domain packages (`@tracker/core`, `@tracker/matching`) should stay high. Do not add coverage CI unless asked.
+- **No coverage % gate.** Domain packages (`@tracker/core`, `@tracker/matching`) should stay well covered; route handlers and pages are covered by e2e.
 
 ## Workflow
 
-1. Read this skill + job-scraper for the product surface.
+1. Pick the tier (job-scraper skill). Read this skill for layers and syntax.
 2. Put code in the right layer; split at ~500/700.
-3. If UI: job-scraper **Web UI**, then `check_ui.sh` + the page test suite.
-4. Impact check neighbors in the same PR.
-5. Isolated review loop (`change-review-loop` skill). Do not commit unless asked.
+3. Impact check neighbours in the same change.
+4. Run what the tier asks (tests, `check_ui.sh`, review). Do not commit unless asked.

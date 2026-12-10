@@ -5,13 +5,13 @@ alwaysApply: true
 
 # Impact check (same PR)
 
-Before finishing any feature or change, update existing related functionality **in this PR**. Do not leave neighbors (Clear/reset, filters, counts, old records, Render imports, …) for a follow-up request.
+Before finishing any feature or change, update existing related functionality **in this PR**. Do not leave neighbors (Clear/reset, filters, counts, old records, Vercel vs local, …) for a follow-up request.
 
-Full checklist, examples, and grep requirement: [`.agents/skills/job-scraper/SKILL.md`](../../.agents/skills/job-scraper/SKILL.md) — sections **Impact check (hard rule)** and **Web UI (hard rule)**.
+Full checklist, examples, and grep requirement: [`.agents/skills/job-scraper/references/impact-check.md`](../../.agents/skills/job-scraper/references/impact-check.md); UI rules in `references/web-ui.md`.
 
 Minimum:
 
 1. Grep every touched function, field, and component.
 2. Walk the skill checklist for form fields, new data fields, statuses/flags, UI, environments, and tests.
-3. For UI: phone vs desktop interaction (no hover-only paths), unify sibling control sizing (`--phone-ctrl-h`), and run `./scripts/check_ui.sh` (overlay/layout contracts — not E2E). TypeScript structure: `.agents/skills/nextjs-typescript/SKILL.md`.
+3. For UI: phone vs desktop interaction (no hover-only paths), unify sibling control sizing (`--phone-ctrl-h`). Run `./scripts/check_ui.sh` only for Layout-tier changes. TypeScript structure: `.agents/skills/nextjs-typescript/SKILL.md`.
 4. List the related areas you checked in the PR body and the final report.
