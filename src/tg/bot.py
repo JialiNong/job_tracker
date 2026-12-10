@@ -27,10 +27,7 @@ from tg.client import telegram_send_kwargs  # noqa: E402
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 ALLOWED_USER_ID = int(os.getenv("TELEGRAM_ALLOWED_USER_ID"))
 
-# /jobs runs this: the Postgres pipeline (docs/pipeline.md); same arguments,
-# same lock. The legacy scripts/run_jobs.sh was removed with the Flask/Mongo
-# stack, so the bot refuses to run without TRACKER_PIPELINE=postgres.
-USES_POSTGRES_PIPELINE = os.getenv("TRACKER_PIPELINE", "").strip().lower() == "postgres"
+# /jobs, /indeed and /linkedin run the Postgres pipeline (docs/pipeline.md).
 PIPELINE_COMMAND = ["pnpm", "pipeline", "scrape"]
 INDEED_DAY_CHOICES = INDEED_CONFIG["fromage_choices"]
 
@@ -157,13 +154,6 @@ async def _start_pipeline(
     global _pipeline_running
 
     if not is_allowed(update):
-        return
-
-    if not USES_POSTGRES_PIPELINE:
-        await _reply(
-            update,
-            "The legacy pipeline was removed. Set TRACKER_PIPELINE=postgres and restart the bot.",
-        )
         return
 
     if _pipeline_running or pipeline_is_running():
@@ -355,12 +345,6 @@ async def _single_lane(
     update: Update, context: ContextTypes.DEFAULT_TYPE, source: str, name: str
 ) -> None:
     if not is_allowed(update):
-        return
-    if not USES_POSTGRES_PIPELINE:
-        await _reply(
-            update,
-            f"/{source} needs TRACKER_PIPELINE=postgres. Use /jobs on the Mongo pipeline.",
-        )
         return
     script_args, window, err = _parse_single_lane_args(source, context.args)
     if err:
