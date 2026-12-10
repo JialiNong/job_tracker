@@ -25,8 +25,8 @@
   --warning: #89580a;
 
   /* Job status colours (one system for pills, dots, timelines) */
-  --pending: #4f6673;
-  --applied: #33649e;
+  --pending: #64686d;
+  --applied: #1f62c8;
   --screening: #4b4f91;
   --rejected: #a64338;
   --interview: #885a0d;
@@ -84,8 +84,8 @@
     --danger: #e18072;
     --success: #5cbf84;
     --warning: #e0a646;
-    --pending: #8fb0c4;
-    --applied: #6fa3e0;
+    --pending: #a9adb2;
+    --applied: #5ea4ff;
     --screening: #a0a6ef;
     --rejected: #e18072;
     --interview: #e0a646;
