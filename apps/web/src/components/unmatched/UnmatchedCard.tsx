@@ -89,15 +89,14 @@ export function UnmatchedCard({ job, expanded, flash, onToggle, onClose, onMark 
           <div className="row-sub">
             <span className="row-company">{job.company}</span>
             <Location job={job} />
+            <RowStack stack={job.tech_stack} />
             <Via job={job} />
             <span className="row-applicants" title={applicants.title} hidden={!applicants.label}>{applicants.label}</span>
-            <RowStack stack={job.tech_stack} where="sub" />
           </div>
         </div>
         <div className="row-meta">
           <GatePill gate={gate} />
           <AgentAlso job={job} />
-          <RowStack stack={job.tech_stack} where="meta" />
           <Channel job={job} />
           <span className={canApply ? "status-pill s-watchlist" : "status-pill s-unmatched"}>{canApply ? "Can Apply" : "Unmatched"}</span>
           {job.link ? (

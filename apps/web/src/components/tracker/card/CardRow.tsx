@@ -1,4 +1,4 @@
-/** The always-visible row of a card: score, title, company line, channel and status. */
+/** The always-visible row of a card: score, title, company line (company, location, stack, …), channel and status. */
 import { applicantsRow, historyFlags, historySummary, jobChannel, viaText } from "@/lib/tracker/format";
 import { statusPill } from "@/lib/tracker/timeline";
 import type { Job } from "@/lib/tracker/types";
@@ -36,7 +36,6 @@ export function CardRow({ job, highlights, expanded, onToggle }: Props) {
         <RowSub job={job} />
       </div>
       <div className="row-meta">
-        <RowStack stack={job.tech_stack} where="meta" />
         <span className="row-channel">
           {channel ? <span className={`channel-chip ${channel.cls}`} title={channel.title}>{channel.label}</span> : null}
         </span>
@@ -61,9 +60,9 @@ function RowSub({ job }: { job: Job }) {
     <div className="row-sub">
       <span className="row-company">{job.company}</span>
       <span className="row-loc" title={job.location}>{job.location}</span>
+      <RowStack stack={job.tech_stack} />
       {via ? <span className="row-via">via {via}</span> : null}
       <span className="row-applicants" title={applicants.title} hidden={!applicants.label}>{applicants.label}</span>
-      <RowStack stack={job.tech_stack} where="sub" />
       {history.length ? (
         <span
           className={`row-seen${seenCls}`}

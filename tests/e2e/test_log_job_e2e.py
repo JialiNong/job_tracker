@@ -212,5 +212,5 @@ class LogJobE2E(E2ECase):
         self.assertEqual(self.api_job(saved["_id"]).get("tech_stack"), stack)
 
         self.page.goto(self.base + "/")
-        row = self.page.locator(f"#card-{saved['_id']} .row-meta .row-stack")
+        row = self.page.locator(f"#card-{saved['_id']} .row-sub .row-stack")
         expect(row).to_have_text("React · Next.js · Node.js · Java")
