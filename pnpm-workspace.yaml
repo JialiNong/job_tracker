@@ -1,4 +1,4 @@
-# Next.js app + TS packages (see docs/pg-schema.md). Python in src/ is only
+# Next.js app + TS packages (see docs/pg-schema.md). Python in python/ is only
 # the browser scrapers and the Telegram bot.
 packages:
   - "packages/*"

@@ -1,6 +1,6 @@
 /**
  * Is a scraped job description complete enough to match on? Port of
- * src/core/jd_quality.py: pure text checks, no AI, no language model.
+ * python/src/core/jd_quality.py: pure text checks, no AI, no language model.
  */
 import { pyRegex } from "@tracker/core";
 import { pyIndex, pyLen, pySplit, pySplitLines, pyStrip } from "./py.js";

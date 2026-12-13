@@ -69,7 +69,7 @@ EOF
 
 py_scrape() {
   echo "== python scrapers: $* =="
-  (cd tests && "$PYTHON" -m unittest "$@")
+  (cd python/tests && "$PYTHON" -m unittest "$@")
 }
 
 vitest_pkg() {

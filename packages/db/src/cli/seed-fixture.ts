@@ -1,5 +1,5 @@
 /**
- * Load tests/contract/fixture.json into a *test* database, through the same
+ * Load apps/web/contract/fixture.json into a *test* database, through the same
  * transform as the real migration. The contract runner calls this as its
  * --seed-cmd before every write case.
  *
@@ -16,7 +16,7 @@ import { assertTestDatabaseUrl, seedTestDatabase, toMongoSource } from "../test-
 import type { MongoSource } from "../transform.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const DEFAULT_FIXTURE = resolve(here, "../../../../tests/contract/fixture.json");
+const DEFAULT_FIXTURE = resolve(here, "../../../../apps/web/contract/fixture.json");
 
 export function readFixture(path: string): MongoSource {
   const parsed = EJSON.parse(readFileSync(path, "utf8"), { relaxed: true }) as {

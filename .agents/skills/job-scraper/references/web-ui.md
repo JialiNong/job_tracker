@@ -1,8 +1,8 @@
 ## Web UI (hard rule)
 
-Apply whenever editing Tracker React (`apps/web/src/components`, `apps/web/src/app`) or `static/css/*` — not only when the user mentions mobile.
+Apply whenever editing Tracker React (`apps/web/src/components`, `apps/web/src/app`) or `apps/web/public/static/css/*` — not only when the user mentions mobile.
 
-Live UI is **React**. Styles still live in `static/css/` (copied into `apps/web/public/static` on dev/build). Do not restyle with Tailwind or a new component library. TypeScript structure: [nextjs-typescript](../../nextjs-typescript/SKILL.md).
+Live UI is **React**. Styles still live in `apps/web/public/static/css/` (served as `/static/css/…`). Do not restyle with Tailwind or a new component library. TypeScript structure: [nextjs-typescript](../../nextjs-typescript/SKILL.md).
 
 ### Phone vs desktop interaction
 
@@ -26,7 +26,7 @@ When adding a new hover-driven control, implement the touch equivalent **in the 
 
 If the user points at one tall / short / uneven control on phone, **do not only fix that node**. Treat it as a density/token problem for the whole surface.
 
-1. Prefer shared tokens — phone control height is `--phone-ctrl-h` in `static/css/base.css` (currently `30px`).
+1. Prefer shared tokens — phone control height is `--phone-ctrl-h` in `apps/web/public/static/css/base.css` (currently `30px`).
 2. Grep sibling controls on the same page and parallel pages (`/`, `/unmatched`, `/timeouts`, `/manual-apply`): toolbar buttons, selects, filter chips, Save/Add, close (×), batch bar, list row actions.
 3. Remove one-off `min-height: 44px` (or similar) touch mins that fight the shared token unless there is an explicit a11y reason.
 4. Verify ~375px width: controls should share one visual height rhythm, not a mix of “fixed this one” outliers.
@@ -37,7 +37,7 @@ Same idea for color/weight (e.g. pale Save buttons): match the established solid
 
 `apps/web/e2e/tests` is for **data**: click a real Next.js flow, then assert Postgres. Do not put overlay / viewport / select-centering contracts there.
 
-Run **`./scripts/check_ui.sh`** when the change can move pixels: `static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, or React ids/classes the CSS targets. **Do not** run it for logic-only edits inside components (a new enum value, a label, a data field shown in an existing slot). It boots Next.js on the throwaway `tracker_test` Postgres (~30 s), never the real DB. CI also runs it on every push. It checks:
+Run **`./scripts/check_ui.sh`** when the change can move pixels: `apps/web/public/static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, or React ids/classes the CSS targets. **Do not** run it for logic-only edits inside components (a new enum value, a label, a data field shown in an existing slot). It boots Next.js on the throwaway `tracker_test` Postgres (~30 s), never the real DB. CI also runs it on every push. It checks:
 
 | Surface | Phone (~390×844) | Desktop (~1280×800) |
 |---------|------------------|---------------------|

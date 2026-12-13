@@ -1,5 +1,5 @@
 /**
- * The browser scrapers' per-run counts (src/scrapers/run_summary.py) as a
+ * The browser scrapers' per-run counts (python/src/scrapers/run_summary.py) as a
  * Telegram message. A scraper prints one line at exit:
  *
  *   RUN_SUMMARY {"cards": 184, "title_excluded": 104, ...}

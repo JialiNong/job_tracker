@@ -1,6 +1,6 @@
 /**
  * Decide from the title alone whether a listing is worth fetching (port of
- * src/core/title_gate.py and the title checks in src/sources/base.py):
+ * python/src/core/title_gate.py and the title checks in src/sources/base.py):
  * exclude list -> auto-pass keywords -> AI check.
  */
 import { pyRegex } from "@tracker/core";

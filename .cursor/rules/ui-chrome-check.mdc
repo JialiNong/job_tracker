@@ -1,12 +1,12 @@
 ---
 description: Layout tier only — run the overlay/layout chrome check when pixels can move
-globs: templates/**,static/css/**,static/js/**
+globs: apps/web/public/static/css/**,apps/web/src/components/**
 ---
 
 # UI chrome check (Layout tier only)
 
 `./scripts/check_ui.sh` checks phone + desktop overlay and layout contracts (Filters sheet, details drawer, select styling, batch bar) and saves screenshots, against the Next.js app. It is not E2E. CI runs it on every push; run it locally while iterating on layout.
 
-Run it when the change can move pixels: `static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, or React ids/classes the CSS targets. Do **not** run it for logic-only component edits (an enum value, a label, a field shown in an existing slot).
+Run it when the change can move pixels: `apps/web/public/static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, or React ids/classes the CSS targets. Do **not** run it for logic-only component edits (an enum value, a label, a field shown in an existing slot).
 
 When you run it: fix failures and re-run, glance at the screenshots (`/tmp/job-ui-chrome/`), and mention the result in the final report. Details: `.agents/skills/job-scraper/references/web-ui.md`.

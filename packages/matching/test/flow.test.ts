@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { type CompanyCache, type LlmClient, evaluate, modelSettings, toAnalysis } from "../src/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const cases: any = JSON.parse(readFileSync(resolve(here, "../../../tests/contract/matching_cases.json"), "utf8"));
+const cases: any = JSON.parse(readFileSync(resolve(here, "fixtures/matching_cases.json"), "utf8"));
 const CV = "Frontend developer, 4 years React and TypeScript, some Node.js. Based in Leipzig.";
 const RULES = "Hard fail when German is mandatory. Prefer product companies.";
 

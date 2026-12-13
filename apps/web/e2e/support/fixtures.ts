@@ -108,7 +108,7 @@ export async function settledChipCounts(page: Page, ...statuses: string[]): Prom
   return settled;
 }
 
-/** The page's external stylesheet (static/css/*.css) loaded and has rules. */
+/** The page's external stylesheet (public/static/css/*.css) loaded and has rules. */
 export async function expectPageStyled(page: Page, path: string) {
   const rules = await page.evaluate(() =>
     [...document.styleSheets]

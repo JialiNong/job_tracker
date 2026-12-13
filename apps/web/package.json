@@ -3,9 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node scripts/copy-legacy-static.mjs",
     "dev": "next dev --port 3000",
-    "prebuild": "node scripts/copy-legacy-static.mjs",
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",

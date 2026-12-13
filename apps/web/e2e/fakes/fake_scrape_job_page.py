@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-A stand-in for scripts/tools/scrape_job_page.py in the Fetch details e2e test.
+A stand-in for python/scripts/tools/scrape_job_page.py in the Fetch details e2e test.
 
 The Next.js app runs it instead of the real scraper (FETCH_DETAILS_SCRAPER in
 scripts/run_e2e_next.sh), so the test exercises the real route, child process,

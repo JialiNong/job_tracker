@@ -1,6 +1,6 @@
 /**
  * Parse and normalise job URLs (Log Job, link replacement, dedup). Port of
- * src/core/job_url.py; checked against Python answers in rule_cases.json.
+ * python/src/core/job_url.py; checked against Python answers in rule_cases.json.
  * job_id and posting_key must match Python byte for byte: they are stored
  * ids, and the pipeline dedups on them.
  */

@@ -38,7 +38,7 @@ packages/pipeline           ingest, sources, Telegram  → core, matching, db
 packages/matching           language/quality gates, LLM labels, code score
 packages/db                 Prisma schema + client
 packages/core               pure rules (status, time, URLs) — no Prisma, no Next
-src/                        Python scrapers only
+python/                     Python scrapers + Telegram bot only
 ```
 
 | Smell | What to do |
@@ -58,14 +58,14 @@ Split by **responsibility**, not line cuts. Related files go in a folder (`compo
 
 | Smell | What to do |
 |-------|------------|
-| Same helper or CSS on two pages | Shared module (`@/components/list`, `@/lib/…`, `static/css/shared/`) |
+| Same helper or CSS on two pages | Shared module (`@/components/list`, `@/lib/…`, `apps/web/public/static/css/shared/`) |
 | `JobCard.tsx` also owns timeline, batch, and filters | Card pieces in `card/`; page chrome in `TrackerApp` / `Toolbar` |
 | Prisma in a React file | `server/` + a route |
 
 ## UI in this app (do not restyle)
 
-- CSS lives in `static/css/` (copied into `apps/web/public/static` on dev/build). No Tailwind, no CSS-in-JS, no new component library, no extra frontend framework.
-- Fonts: EB Garamond + Plus Jakarta Sans (see `layout.tsx`). Phone control height: `--phone-ctrl-h` in `static/css/base.css`.
+- CSS lives in `apps/web/public/static/css/` (served as `/static/css/…`). No Tailwind, no CSS-in-JS, no new component library, no extra frontend framework.
+- Fonts: EB Garamond + Plus Jakarta Sans (see `layout.tsx`). Phone control height: `--phone-ctrl-h` in `apps/web/public/static/css/base.css`.
 - Match existing solid primary buttons and density. Do **not** apply a generic “distinctive redesign” skill to this tracker.
 - Filters live in the URL. Server data lives in **TanStack Query**; after a write, **invalidate** — do not hand-patch the list.
 - Phone vs desktop and `./scripts/check_ui.sh`: job-scraper `references/web-ui.md`.

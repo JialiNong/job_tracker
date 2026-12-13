@@ -1,4 +1,4 @@
-/** Overview / Stacks rules against the Python answers in tests/contract/rule_cases.json. */
+/** Overview / Stacks rules against the Python answers in apps/web/contract/rule_cases.json. */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +9,7 @@ import {
 } from "../src/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const cases = JSON.parse(readFileSync(resolve(here, "../../../tests/contract/rule_cases.json"), "utf8"));
+const cases = JSON.parse(readFileSync(resolve(here, "fixtures/rule_cases.json"), "utf8"));
 
 describe("applied location", () => {
   it.each<[string, string, boolean]>(cases.applied_locations.map((c: any) => [c.raw, c.name, c.germany_or_remote]))(

@@ -1,5 +1,5 @@
 /**
- * English-only gate for job descriptions. Port of src/core/language.py,
+ * English-only gate for job descriptions. Port of python/src/core/language.py,
  * on the same Lingua engine (@prospectbase/lingua wraps the Rust crate the
  * Python package wraps), limited to the same four languages.
  *

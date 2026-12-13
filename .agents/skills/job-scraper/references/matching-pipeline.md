@@ -5,7 +5,7 @@
 - Preference changes (e.g. "hardware lower") go into `MATCH_WEIGHTS`, not prompts. New label fields go into the matching schema **and** `matching_rules.md`.
 - Backend policy: only explicit required / must / strong non-Node backend (`required_non_js`) fails; listed-only (`implied_non_js`) is a −1 gap; ideally / e.g. / duties / company stack pass.
 - Validate rule or weight changes with `pnpm --filter @tracker/pipeline eval` (Tracker decisions) before shipping.
-- The Python matcher (`src/matching/`) has been removed. Production ingest uses TypeScript only.
+- The Python matcher (`python/src/matching/`) has been removed. Production ingest uses TypeScript only.
 
 ## Pipeline mental model (do not confuse)
 

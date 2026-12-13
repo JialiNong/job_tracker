@@ -1,5 +1,5 @@
 /**
- * Single source of "now", same contract as src/core/clock.py:
+ * Single source of "now", same contract as python/src/core/clock.py:
  * TRACKER_FIXED_NOW (Berlin wall-clock, e.g. "2026-11-13T12:00") is honoured
  * only when TRACKER_ALLOW_FIXED_NOW=1, so tests can pin time and production
  * cannot freeze it by accident.

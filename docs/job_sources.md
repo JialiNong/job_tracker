@@ -43,7 +43,7 @@ Ways 1–3 go through the same filters and the same AI matcher. Only jobs scorin
 
 ## 3. API sources and ATS boards (ways 2 + 3)
 
-Code: `packages/pipeline/src/` (TypeScript port of the removed `src/sources/` Python modules; one module per source under `sources/`).
+Code: `packages/pipeline/src/` (TypeScript port of the removed `python/src/sources/` Python modules; one module per source under `sources/`).
 
 ```
 config/ats_companies.json      # ATS watchlist

@@ -6,7 +6,7 @@ Cursor, Claude Code, and Codex all read this file. Keep it short; procedures liv
 
 - **Live tracker:** Next.js 15 App Router + React 19 + Postgres (Neon / local Docker). Vercel hosts the web app.
 - **Daily ingest:** `packages/pipeline` on GitHub Actions, then `packages/matching`. Writes go to Postgres.
-- **Browser scrapers** (LinkedIn / Indeed): still Python, on-demand from the Mac. `pnpm pipeline scrape` writes those cards to Postgres.
+- **Browser scrapers** (LinkedIn / Indeed) + Telegram bot: still Python, all under `python/` (src, tests, scripts), on-demand from the Mac. `pnpm pipeline scrape` writes those cards to Postgres.
 - **Flask + Mongo have been removed.** The live tracker is Next.js + Postgres; the legacy Python app is gone.
 
 This is Next.js, not NestJS. No Nest modules, decorators, or DI.

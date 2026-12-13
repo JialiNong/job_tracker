@@ -164,7 +164,7 @@ DATABASE_URL=postgresql://tracker:tracker@127.0.0.1:54329/tracker_test pnpm db c
   (`src/verify.ts`): row counts, every Tracker card's status, applied date,
   notes, shown title/company/location and timeline, every current AI
   score, and the uniqueness rules.
-- `contract:seed` loads `tests/contract/fixture.json` through the same
+- `contract:seed` loads `apps/web/contract/fixture.json` through the same
   transform and refuses any database whose name does not end in `_test`.
 
 First run on the live data (2026-11-19): 2,137 jobs, 754 applications,

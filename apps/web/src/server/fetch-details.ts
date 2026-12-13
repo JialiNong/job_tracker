@@ -3,8 +3,8 @@
  * scrape title / company / location / description, save them (no AI).
  * Replaces fetch_job_details_for_matched_job in src/services/tracker_jobs.py.
  *
- * - The scrape is the Python page scraper (src/scrapers/job_page.py, unchanged),
- *   run as a child process through scripts/tools/scrape_job_page.py, which
+ * - The scrape is the Python page scraper (python/src/scrapers/job_page.py, unchanged),
+ *   run as a child process through python/scripts/tools/scrape_job_page.py, which
  *   prints one JSON line. This module saves the result to Postgres.
  * - It needs the user's Chrome, so it runs only where the app runs on the
  *   user's computer (next dev / next start). On Vercel it answers 503.
@@ -24,7 +24,7 @@ import { type LlmClient, assessJobDescription, createOpenAiClient, inferJobMetad
 export const FETCH_DETAILS_LOCAL_ONLY =
   "Fetch job details runs on your computer (it needs your debug Chrome). Open the app on localhost to use it.";
 const SCRAPE_TIMEOUT_MS = 3 * 60_000;
-const SCRIPT = "scripts/tools/scrape_job_page.py";
+const SCRIPT = "python/scripts/tools/scrape_job_page.py";
 const IDENTITY = ["title", "company", "location"] as const;
 
 type Result = { status: number; body: Record<string, unknown> };
@@ -93,7 +93,7 @@ const runScraperScript = (url: string) => new Promise<ScrapeResult>((done) => {
 
   const child = spawn(python, [script, url], {
     cwd: root,
-    env: { ...process.env, PYTHONPATH: join(root, "src") },
+    env: { ...process.env, PYTHONPATH: join(root, "python", "src") },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let stdout = "";

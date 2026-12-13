@@ -4,7 +4,7 @@ The Tracker is being rewritten as Next.js + PostgreSQL. Before any of that
 code exists, two suites pin down what the current app does, so the new one
 can be checked against it instead of by eye.
 
-## 1. API contract snapshots — `tests/contract/`
+## 1. API contract snapshots — `apps/web/contract/`
 
 | File | What it is |
 |---|---|
@@ -14,16 +14,16 @@ can be checked against it instead of by eye.
 | `run_contract.py` | Runner. Talks HTTP only, so it can check any server. |
 
 ```bash
-python3 tests/contract/run_contract.py --base-url http://127.0.0.1:3000 --seed-cmd "pnpm contract:seed"
-python3 tests/contract/run_contract.py --base-url http://127.0.0.1:3000 --seed-cmd "pnpm contract:seed" -k jobs-   # only matching cases
-python3 tests/contract/run_contract.py --base-url http://127.0.0.1:3000 --seed-cmd "pnpm contract:seed" --update   # rewrite snapshots after an intended change
+python3 apps/web/contract/run_contract.py --base-url http://127.0.0.1:3000 --seed-cmd "pnpm contract:seed"
+python3 apps/web/contract/run_contract.py --base-url http://127.0.0.1:3000 --seed-cmd "pnpm contract:seed" -k jobs-   # only matching cases
+python3 apps/web/contract/run_contract.py --base-url http://127.0.0.1:3000 --seed-cmd "pnpm contract:seed" --update   # rewrite snapshots after an intended change
 ```
 
 How a run stays deterministic:
 
 - **Pinned clock.** The server runs with `TRACKER_ALLOW_FIXED_NOW=1`,
   `TRACKER_FIXED_NOW=<fixture.now>` and `TZ=Europe/Berlin`. Every "now" in
-  the web, core and services layers goes through `src/core/clock.py`. The
+  the web, core and services layers goes through `python/src/core/clock.py`. The
   pin is ignored unless the allow flag is set, so production cannot freeze.
 - **Fresh data before every write.** After any non-GET case the database is
   reseeded from the fixture.
@@ -33,7 +33,7 @@ How a run stays deterministic:
 
 What gets compared: snapshots keep the full Flask output, but a comparison
 looks only at what the frontend can observe. Job objects are cut to the
-fields the UI reads (`tests/contract/consumer_fields.json`, from a grep of
+fields the UI reads (`apps/web/contract/consumer_fields.json`, from a grep of
 `static/js`), and a `null` value counts the same as a missing key (Flask
 returns raw Mongo documents, where both mean "not set"). Internal fields
 such as `run_id` or `dedup_key` are not part of the contract.
@@ -56,10 +56,10 @@ stops the server afterwards.
 
 Pure rules (status from timeline, chips, filters, country, origin, missing
 details, serialization) are also checked one level down:
-`tests/contract/rule_cases.json` holds the frozen Python answers, and
+`packages/core/test/fixtures/rule_cases.json` holds the frozen Python answers, and
 `packages/core/test/parity.test.ts` must give the same.
 
-The AI matcher has its own set: `tests/contract/matching_cases.json`
+The AI matcher has its own set: `packages/matching/test/fixtures/matching_cases.json`
 (frozen Python answers recorded from synthetic inputs only: HTML to text, JD quality, the English-only gate
 (Lingua on both sides), stack grounding, scoring, the stored analysis, and
 whole `evaluate()` runs on recorded model answers, including the exact
@@ -80,7 +80,7 @@ The Playwright suite (TypeScript since 2026-12) clicks through the real pages.
 Seeding and checks go through `apps/web/e2e/support/store.ts` (Prisma on
 `tracker_test`; the dataset in `seed-data.ts` is loaded through the same
 transform as `contract:seed`). The Python suite it replaced lived in
-`tests/e2e/` (`harness.py`, `pg_store.py`).
+`tests/e2e/` (`harness.py`, `pg_store.py`), deleted since.
 
 Against the Next.js app:
 
