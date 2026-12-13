@@ -46,7 +46,7 @@ That part runs after the response in the local server; the page polls
 `/api/manual-apply/status`. Scrapes run one at a time per server, so a Log run
 and a Fetch click never share the Chrome tab.
 
-The e2e suite swaps in `tests/e2e/fake_scrape_job_page.py` through
+The e2e suite swaps in `apps/web/e2e/fakes/fake_scrape_job_page.py` through
 `FETCH_DETAILS_SCRAPER`.
 
 ## Settings shared with Python

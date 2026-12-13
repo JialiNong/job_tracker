@@ -1,3 +1,2 @@
 # Local and CI test tooling
 -r requirements.txt
-psycopg[binary]==3.2.9  # tests/e2e/pg_store.py: e2e against the Postgres stack

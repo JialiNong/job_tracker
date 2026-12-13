@@ -96,7 +96,7 @@ All commands and flags: [pipeline.md](./pipeline.md). Raise `MATCH_THRESHOLD` fo
 
 ## 6. Tests
 
-The Next.js app is covered by **Vitest unit tests** (`apps/web/test`, `packages/*/test`) and **Playwright e2e** (`tests/e2e`, against Next.js + the local test Postgres). Run the suite for the area you changed, not the whole tree.
+The Next.js app is covered by **Vitest unit tests** (`apps/web/test`, `packages/*/test`) and **Playwright e2e** (`apps/web/e2e`, TypeScript, against Next.js + the local test Postgres). Run the suite for the area you changed, not the whole tree.
 
 Python unit tests under `tests/test_*.py` cover the browser scrapers, the scraper Postgres store and the Telegram bot (`./scripts/run_tests.sh scrape`).
 
@@ -122,24 +122,27 @@ Python unit tests under `tests/test_*.py` cover the browser scrapers, the scrape
 | API contract snapshots | `./scripts/run_contract_next.sh` | JSON vs Flask snapshots |
 | Browser E2E (Playwright) | `./scripts/run_e2e_next.sh` | Click the UI, assert Postgres |
 | One e2e page | `./scripts/run_tests.sh unmatched` | The page's e2e file |
-| One e2e file | `./scripts/run_e2e_next.sh test_timeouts_e2e.py` | |
-| Extra `-k` | `./scripts/run_tests.sh tracker -k chip` | AND-narrows inside that suite's files |
+| One e2e file | `./scripts/run_e2e_next.sh timeouts` | Any part of the spec file path |
+| Narrow by title | `./scripts/run_tests.sh tracker -g chip` | Playwright `-g` (title regex) inside that suite's files |
+| Debug a failure | `pnpm --filter @tracker/web exec playwright show-trace <trace.zip>` | Every failing test keeps a trace under `apps/web/test-results/` |
 
-E2E files are split by page under `tests/e2e/`:
+E2E files are split by page under `apps/web/e2e/tests/`:
 
 | File | Page / actions |
 |---|---|
-| `test_login_e2e.py` | Login, wrong password, logout |
-| `test_tracker_list_e2e.py` | Chips, search, filters, layout, select, pagination, collapse |
-| `test_tracker_card_e2e.py` | Timeline (incl. datetime edit, reapplied, offer), notes, Q&A, highlights, edit, replace link, delete |
-| `test_tracker_overview_e2e.py` | Overview panels, heatmap (desktop click / phone double-tap), location bubbles, journey i, agent-push banner, Stacks |
-| `test_tracker_fetch_e2e.py` | Fetch details, Run AI, batch fetch / AI / delete |
-| `test_unmatched_e2e.py` | Search, Can apply, close, source / score / agent filters |
-| `test_timeouts_e2e.py` | Add as Not Applied, dismiss, source / status filter |
-| `test_log_job_e2e.py` | Lookup, Save Link Only, Scrape & Log, Clear, agent API |
-| `test_pages_e2e.py` | Every page loads styled, no JS errors |
+| `login.spec.ts` | Login, wrong password, logout |
+| `tracker-list.spec.ts` | Chips, search, filters, layout, select, pagination, collapse |
+| `tracker-card.spec.ts` | Timeline (incl. datetime edit, reapplied, offer), notes, Q&A, highlights, edit, replace link, delete |
+| `tracker-overview.spec.ts` | Overview panels, heatmap (desktop click / phone double-tap), location bubbles, journey i, agent-push banner, Stacks |
+| `tracker-fetch.spec.ts` | Fetch details, Run AI, batch fetch / AI / delete |
+| `unmatched.spec.ts` | Search, Can apply, close, source / score / agent filters |
+| `timeouts.spec.ts` | Add as Not Applied, dismiss, source / status filter |
+| `log-job.spec.ts` | Lookup, Save Link Only, Scrape & Log, Clear, agent API |
+| `pages.spec.ts` | Every page loads styled, no JS errors |
 
-Contract and E2E both run against `tracker_test` and need `pnpm db:up` plus `apps/web/.env.contract` (test credentials; see [migration-contracts.md](./migration-contracts.md)). They start their own `next dev`. E2E talks to a local fake OpenAI server (`tests/e2e/fake_openai.py`), so Run AI needs no key and costs nothing.
+Shared code is in `apps/web/e2e/support/`: the dataset (`seed-data.ts`, loaded before every test through the same transform as `pnpm db contract:seed`), the Prisma reads and writes (`store.ts`), and the fixtures (`fixtures.ts`: re-seed, wait for hydration, fail on an uncaught page error). The phone + desktop layout check (`./scripts/check_ui.sh`) is the Playwright project `ui` in `apps/web/e2e/ui/`.
+
+Contract and E2E both run against `tracker_test` and need `pnpm db:up` plus `apps/web/.env.contract` (test credentials; see [migration-contracts.md](./migration-contracts.md)). They start their own `next dev`. E2E talks to a local fake OpenAI server (`apps/web/e2e/support/fake-openai.ts`, started by Playwright's global setup), so Run AI needs no key and costs nothing. Fetch details runs a fake scraper (`apps/web/e2e/fakes/fake_scrape_job_page.py`); it stays Python because the app starts the real scraper with `$PYTHON`. Locally the tests use your installed Google Chrome; set `E2E_BROWSER_CHANNEL=` (empty) to use Playwright's Chromium (`pnpm --filter @tracker/web exec playwright install chromium`).
 
 The contract suite compares the app's JSON with snapshots recorded from the old Flask app; `--update` rewrites them after an intended change.
 

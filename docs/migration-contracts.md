@@ -74,11 +74,13 @@ What the new stack has to provide to run against these snapshots:
 3. The same login form (`POST /login`, fields `username`, `password`) and
    the two clock variables above.
 
-## 2. Browser e2e — `tests/e2e/`
+## 2. Browser e2e — `apps/web/e2e/`
 
-25 tests click through the real pages. They no longer call the Mongo driver:
-all seeding and checks go through a store object in `harness.py`
-(`pg_store.PostgresStore`: `seed`, `tracker_job`, `scraped_job`, `timeout_job`, ...).
+The Playwright suite (TypeScript since 2026-12) clicks through the real pages.
+Seeding and checks go through `apps/web/e2e/support/store.ts` (Prisma on
+`tracker_test`; the dataset in `seed-data.ts` is loaded through the same
+transform as `contract:seed`). The Python suite it replaced lived in
+`tests/e2e/` (`harness.py`, `pg_store.py`).
 
 Against the Next.js app:
 
@@ -87,11 +89,11 @@ pnpm db:up
 ./scripts/run_e2e_next.sh
 ```
 
-`run_e2e_next.sh` also starts `tests/e2e/fake_openai.py`, a local stand-in
-for the OpenAI API, and points the app at it (`OPENAI_BASE_URL`) with a
-synthetic CV (`tests/e2e/fake_cv.md`), so the Run AI test runs the real
-route, SDK and Lingua gate with no key, cost or data leaving the machine.
-That test is skipped on Flask.
+The suite's global setup starts `apps/web/e2e/support/fake-openai.ts`, a
+local stand-in for the OpenAI API; `run_e2e_next.sh` points the app at it
+(`OPENAI_BASE_URL`) with a synthetic CV (`apps/web/e2e/fakes/fake_cv.md`), so
+the Run AI tests run the real route, SDK and Lingua gate with no key, cost or
+data leaving the machine.
 
 Status on 2026-11-19 (phase 3): all 25 tests pass on Next.js + Postgres;
 on Flask 24 pass and the Run AI test is skipped.

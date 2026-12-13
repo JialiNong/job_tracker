@@ -118,7 +118,7 @@ Before I change a prompt, a weight, or a model, I re-score jobs I already marked
 Production is **Vercel + Neon**. The tracker started as Python (Flask, MongoDB Atlas, Render) and was rewritten in TypeScript (Next.js, Postgres) while staying in daily use. The rewrite was checked against the old app, not by eye:
 
 - **API contract snapshots first.** Before any new code, 54 HTTP cases (every read endpoint plus the main writes) were recorded from Flask against a synthetic fixture, with a pinned clock and normalised ids. The Next.js app had to return the same JSON for every field the frontend reads. [migration-contracts.md](docs/migration-contracts.md).
-- **The same browser E2E suite** (Playwright) runs against both apps, with a fake OpenAI server so Run AI costs nothing in tests.
+- **The same browser E2E suite** (Playwright) ran against both apps, with a fake OpenAI server so Run AI costs nothing in tests. After the cutover it was rewritten in TypeScript (`apps/web/e2e`).
 - **A read-only parallel week**, then a cutover. A nightly job copied Mongo into Neon until Neon became the live database. [deploy.md](docs/deploy.md).
 - **Scoring parity.** Matching was ported label by label, and old and new pipeline runs were compared on the same postings.
 
@@ -136,7 +136,7 @@ The LinkedIn / Indeed browser scrapers are still Python (Chrome over CDP). They 
 
 **Infra and tooling:** Vercel · GitHub Actions · pnpm workspaces · Docker (local Postgres) · Vitest · Playwright
 
-**Still Python:** LinkedIn / Indeed scrapers (Chrome CDP) and the contract / E2E test runners.
+**Still Python:** LinkedIn / Indeed scrapers (Chrome CDP), their unit tests, the Telegram bot, and the API contract runner.
 
 ## Built with AI coding agents
 

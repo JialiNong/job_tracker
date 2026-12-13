@@ -35,7 +35,7 @@ Same idea for color/weight (e.g. pale Save buttons): match the established solid
 
 ### UI chrome check (different layer from E2E)
 
-`tests/e2e` is for **data**: click a real Next.js flow, then assert Postgres. Do not put overlay / viewport / select-centering contracts there.
+`apps/web/e2e/tests` is for **data**: click a real Next.js flow, then assert Postgres. Do not put overlay / viewport / select-centering contracts there.
 
 Run **`./scripts/check_ui.sh`** when the change can move pixels: `static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, or React ids/classes the CSS targets. **Do not** run it for logic-only edits inside components (a new enum value, a label, a data field shown in an existing slot). It boots Next.js on the throwaway `tracker_test` Postgres (~30 s), never the real DB. CI also runs it on every push. It checks:
 
@@ -52,7 +52,7 @@ Look at the screenshots under the path the script prints (`/tmp/job-ui-chrome/` 
 
 If the script fails, fix the UI and re-run before finishing. Also run the page suite (`./scripts/run_tests.sh tracker|…`). Mention both in the final report.
 
-The check drives the React app (`tests/ui/check_tracker_chrome.py`). If you change ids/classes the CSS or the check depends on, update the check in the same change.
+The check drives the React app (Playwright project `ui`: `apps/web/e2e/ui/tracker-chrome.spec.ts`, in-page measurements in `metrics.ts`). Every contract is a soft assertion, so one run lists every failure. If you change ids/classes the CSS or the check depends on, update the check in the same change.
 
 ### First-load request order
 

@@ -55,7 +55,7 @@ jobs:
           pnpm install --frozen-lockfile
           pip install -r requirements-dev.txt
           pip install --no-deps -e .
-          python -m playwright install --with-deps chromium
+          pnpm --filter @tracker/web exec playwright install --with-deps chromium
 
       - name: Migrate test database
         run: pnpm --silent db migrate:deploy
@@ -76,7 +76,7 @@ jobs:
           test_scrape_job_page_cli test_job_page_generic test_content_wait
           test_title_gate test_manual_linkedin_scrape
 
-      # Test-only credentials: they match tests/e2e/harness.py, not production.
+      # Test-only credentials: they match apps/web/e2e/support/env.ts, not production.
       - name: Write apps/web/.env.contract
         run: |
           python - <<'EOF'
@@ -110,4 +110,5 @@ jobs:
           path: |
             /tmp/tracker_next_e2e_*.log
             /tmp/job-ui-chrome/
+            apps/web/test-results/
           if-no-files-found: ignore
