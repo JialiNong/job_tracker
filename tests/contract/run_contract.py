@@ -31,7 +31,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path.insert(0, str(ROOT / "tests" / "e2e"))
+# Test-only login from apps/web/.env.contract (same as apps/web/e2e/support/env.ts)
+USERNAME = "e2e"
+PASSWORD = "e2e-password"
 
 FIXTURE_PATH = HERE / "fixture.json"
 CASES_PATH = HERE / "cases.json"
@@ -252,8 +254,6 @@ def main() -> int:
     args = ap.parse_args()
     if args.base_url and not args.seed_cmd:
         ap.error("--base-url needs --seed-cmd")
-
-    from harness import PASSWORD, USERNAME
 
     fixture = load_fixture()
     ids = fixture_ids(fixture)

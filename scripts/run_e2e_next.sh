@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
-# Browser e2e suite against the Next.js app (apps/web) on the local test
-# Postgres (tracker_test), with the Postgres store (tests/e2e/pg_store.py).
-#   ./scripts/run_e2e_next.sh                 every test
-#   ./scripts/run_e2e_next.sh -k TrackerFetch unittest -k patterns (page / feature)
-#   ./scripts/run_e2e_next.sh test_timeouts_e2e   one file
-# Needs: pnpm db:up, apps/web/.env.contract, pip install -r requirements-dev.txt
+# Browser e2e suite (Playwright, apps/web/e2e/tests) against the Next.js app on
+# the local test Postgres (tracker_test). Every test re-seeds that database.
+#   ./scripts/run_e2e_next.sh                     every test
+#   ./scripts/run_e2e_next.sh tracker-card        one spec file (any part of its path)
+#   ./scripts/run_e2e_next.sh -g "Run AI"         tests whose title matches
+#   ./scripts/run_e2e_next.sh --headed --debug    any other `playwright test` flag
+# A failing test keeps a trace: pnpm --filter @tracker/web exec playwright show-trace <file>
+# Needs: pnpm db:up, apps/web/.env.contract, and Python for the fake scraper.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PYTHON="${PYTHON:-/opt/miniconda3/bin/python3}"
 . scripts/lib/next_test_server.sh
 
-cd tests/e2e
-# Files are split by page (test_*_e2e.py). Pass -k TrackerFetch / Unmatched / … to
-# run one area; a test_*.py module name runs that file only.
-if [[ "${1:-}" == test_* ]]; then
-  "$PYTHON" -m unittest "$@"
-else
-  "$PYTHON" -m unittest discover -s . -p 'test_*e2e.py' "$@"
-fi
+cd apps/web
+pnpm exec playwright test --project=e2e "$@"

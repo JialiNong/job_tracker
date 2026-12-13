@@ -83,7 +83,7 @@ Split by **responsibility**, not line cuts. Related files go in a folder (`compo
 
 - Unit: Vitest in the same package (`apps/web/test`, `packages/*/test`). No real Postgres in `@tracker/core` / matching / web unit tests. Mock Prisma or test pure functions.
 - While editing, run only the package you touched (`pnpm --filter <pkg> test`). The pre-commit hook runs every Vitest package; CI runs Vitest + e2e on push. Which change needs what: **Change tiers** in the job-scraper skill.
-- E2E is `./scripts/run_e2e_next.sh` (Next.js + throwaway Postgres). Run it locally only to debug a CI failure or when the user asks.
+- E2E is Playwright in TypeScript (`apps/web/e2e/tests/*.spec.ts`), run by `./scripts/run_e2e_next.sh` (Next.js + throwaway Postgres). Read and write the test DB through `e2e/support/store.ts` (Prisma), not raw SQL. Run it locally only to debug a CI failure or when the user asks.
 - Overlay / viewport contracts stay in `./scripts/check_ui.sh`, not in E2E (Layout tier only).
 - Matching or weight changes: keep `docs/matching_rules.md`, `packages/matching` schema, and `MATCH_WEIGHTS` aligned; run `pnpm --filter @tracker/pipeline eval` when the eval still applies.
 - **No coverage % gate.** Domain packages (`@tracker/core`, `@tracker/matching`) should stay well covered; route handlers and pages are covered by e2e.

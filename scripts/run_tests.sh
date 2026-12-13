@@ -37,17 +37,17 @@ Suites — change one area, run that suite (Vitest unit + the matching e2e):
   unit         All Vitest packages + apps/web (no e2e)
   e2e          All browser e2e tests against Next.js (./scripts/run_e2e_next.sh)
 
-E2E files (tests/e2e/test_*_e2e.py), grouped by page:
+E2E files (Playwright, apps/web/e2e/tests/*.spec.ts), grouped by page:
 
-  Login              test_login_e2e.py
-  Tracker list       test_tracker_list_e2e.py
-  Tracker cards      test_tracker_card_e2e.py
-  Tracker Overview   test_tracker_overview_e2e.py
-  Fetch / Run AI     test_tracker_fetch_e2e.py
-  Unmatched          test_unmatched_e2e.py
-  Timeouts           test_timeouts_e2e.py
-  Log Job            test_log_job_e2e.py
-  Pages load         test_pages_e2e.py
+  Login              login.spec.ts
+  Tracker list       tracker-list.spec.ts
+  Tracker cards      tracker-card.spec.ts
+  Tracker Overview   tracker-overview.spec.ts
+  Fetch / Run AI     tracker-fetch.spec.ts
+  Unmatched          unmatched.spec.ts
+  Timeouts           timeouts.spec.ts
+  Log Job            log-job.spec.ts
+  Pages load         pages.spec.ts
 
 Vitest (Next.js + packages), grouped by feature:
 
@@ -58,10 +58,12 @@ Vitest (Next.js + packages), grouped by feature:
   scrape       @tracker/pipeline  (+ Python page scrapers only)
   ui           apps/web test/format, overview-layout
 
+Extra args go to `playwright test` (-g "<title regex>", --headed, --debug, …).
+
 Examples:
   ./scripts/run_tests.sh fetch
-  ./scripts/run_tests.sh tracker -k chip
-  ./scripts/run_tests.sh e2e -k Unmatched
+  ./scripts/run_tests.sh tracker -g chip
+  ./scripts/run_tests.sh e2e unmatched
 EOF
 }
 
@@ -94,32 +96,30 @@ shift || true
 
 case "$SUITE" in
   login)
-    e2e test_login_e2e.py "$@"
+    e2e login.spec "$@"
     ;;
   tracker)
     vitest_pkg @tracker/core
     vitest_web test/filters.test.ts test/tracker-jobs.test.ts test/format.test.ts \
       test/overview-layout.test.ts test/timeline.test.ts
-    # Pass the page modules (not three -k class names): unittest -k is OR, so
-    # extra -k after class names would not narrow (./scripts/run_tests.sh tracker -k chip).
-    e2e test_tracker_list_e2e.py test_tracker_card_e2e.py test_tracker_overview_e2e.py "$@"
+    e2e tracker-list.spec tracker-card.spec tracker-overview.spec "$@"
     ;;
   fetch)
     vitest_web test/fetch-details.test.ts test/fetch-targets.test.ts test/batch-progress.test.ts
-    e2e test_tracker_fetch_e2e.py "$@"
+    e2e tracker-fetch.spec "$@"
     ;;
   unmatched)
-    e2e test_unmatched_e2e.py "$@"
+    e2e unmatched.spec "$@"
     ;;
   timeouts)
-    e2e test_timeouts_e2e.py "$@"
+    e2e timeouts.spec "$@"
     ;;
   log-job)
-    e2e test_log_job_e2e.py "$@"
+    e2e log-job.spec "$@"
     ;;
   matching)
     vitest_pkg @tracker/matching
-    e2e test_tracker_fetch_e2e.py -k run_ai "$@"
+    e2e tracker-fetch.spec -g "Run AI" "$@"
     ;;
   scrape)
     vitest_pkg @tracker/pipeline
@@ -130,7 +130,7 @@ case "$SUITE" in
     ;;
   ui)
     vitest_web test/format.test.ts test/overview-layout.test.ts
-    e2e test_pages_e2e.py test_login_e2e.py "$@"
+    e2e pages.spec login.spec "$@"
     ;;
   unit)
     echo "== vitest: packages + apps/web =="

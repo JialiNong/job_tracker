@@ -52,3 +52,7 @@ apps/web/.next-e2e/
 apps/web/public/static/
 apps/web/next-env.d.ts
 *.tsbuildinfo
+
+# Playwright (apps/web/e2e): failure traces and reports
+apps/web/test-results/
+apps/web/playwright-report/
