@@ -1,5 +1,5 @@
 /**
- * Telegram Bot API sendMessage (port of src/tg/client.py). Destination:
+ * Telegram Bot API sendMessage (port of python/src/tg/client.py). Destination:
  * TELEGRAM_CHAT_ID (+ optional TELEGRAM_MESSAGE_THREAD_ID), falling back to
  * TELEGRAM_ALLOWED_USER_ID. Failures are logged and return false: the
  * pipeline keeps going without Telegram.

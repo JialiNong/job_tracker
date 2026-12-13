@@ -1,6 +1,6 @@
 /**
  * How labels turn into a 0–10 score (port of MATCH_WEIGHTS and
- * MATCH_BLOCKED_COMPANIES in src/core/config.py). Preferences are tuned by
+ * MATCH_BLOCKED_COMPANIES in python/src/core/config.py). Preferences are tuned by
  * editing these numbers, not the prompts.
  */
 export const MATCH_WEIGHTS = {

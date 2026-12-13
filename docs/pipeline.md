@@ -21,9 +21,9 @@ interpreter for the scrapers (default `python3`).
 
 ## How the scrapers write to Postgres
 
-`src/core/db_mongo.py` exports the storage functions the scrapers import
+`python/src/core/db_mongo.py` exports the storage functions the scrapers import
 (`init_db`, `save_job`, `is_job_id_exists`, `increment_scraper_stat`,
-`save_timeout_job`) by re-exporting `src/core/pg_store.py`. The module keeps
+`save_timeout_job`) by re-exporting `python/src/core/pg_store.py`. The module keeps
 its old name so the scrapers' imports stay unchanged; there is no Mongo
 behind it any more.
 
@@ -32,7 +32,7 @@ behind it any more.
 The Tracker's Fetch job details (one card or the selection) and Log Job's
 Scrape & log run only where
 the app runs on your computer (`pnpm --filter @tracker/web dev`, localhost:3000).
-`POST /api/jobs/<id>/fetch-details` starts `scripts/tools/scrape_job_page.py`
+`POST /api/jobs/<id>/fetch-details` starts `python/scripts/tools/scrape_job_page.py`
 with `PYTHON` (set it in `apps/web/.env.local` to the interpreter that has
 Playwright). The script opens the link in the debug Chrome with the unchanged
 page scraper and prints one JSON line; the route saves title / company /
@@ -52,14 +52,14 @@ The e2e suite swaps in `apps/web/e2e/fakes/fake_scrape_job_page.py` through
 ## Settings shared with Python
 
 Title filters, search keywords, source settings and the scraper page sizes
-live in `src/core/config.py`. `packages/pipeline/src/config.generated.json` is
+live in `python/src/core/config.py`. `packages/pipeline/src/config.generated.json` is
 exported from it:
 
 ```bash
-PYTHONPATH=src python3 scripts/tools/export_pipeline_config.py
+PYTHONPATH=python/src python3 python/scripts/tools/export_pipeline_config.py
 ```
 
-`tests/test_pipeline_config_export.py` fails when the export is out of date.
+`python/tests/test_pipeline_config_export.py` fails when the export is out of date.
 
 ## Differences from the Python pipeline
 
@@ -91,9 +91,9 @@ PYTHONPATH=src python3 scripts/tools/export_pipeline_config.py
 2. GitHub: add the `DATABASE_URL` secret; merge `chore/cutover-workflows`,
    which moves the schedule from `api-sources.yml` to `api-sources-pg.yml`
    (docs/deploy.md §6).
-3. Telegram bot (`src/tg/bot.py`, stays Python): `/jobs`, `/indeed` and
+3. Telegram bot (`python/src/tg/bot.py`, stays Python): `/jobs`, `/indeed` and
    `/linkedin` start `pnpm pipeline scrape` (same arguments). The Indeed
    "Continue" button works through a local flag file.
 
-Tests: `packages/pipeline` (parity with `tests/contract/pipeline_cases.json`,
-plus ingest and matcher runs on `tracker_test`), `tests/test_pg_store.py`.
+Tests: `packages/pipeline` (parity with `packages/pipeline/test/fixtures/pipeline_cases.json`,
+plus ingest and matcher runs on `tracker_test`), `python/tests/test_pg_store.py`.

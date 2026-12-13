@@ -1,6 +1,6 @@
 /**
  * Reset a *test* database to a fixture, through the same transform as the
- * real migration. Used by `pnpm db contract:seed` (tests/contract) and the
+ * real migration. Used by `pnpm db contract:seed` (apps/web/contract) and the
  * browser e2e suite (apps/web/e2e), which calls it in-process before every test.
  *
  * Refuses any database whose name does not end in "_test".

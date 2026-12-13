@@ -31,7 +31,6 @@ DATABASE_URL="$TEST_DB" DIRECT_DATABASE_URL="$TEST_DB" pnpm --silent db migrate:
   if grep -qs '^TRACKER_PASSWORD_HASH=' .env .env.local .env.development .env.development.local; then
     case "${TRACKER_PASSWORD_HASH:-}" in *\\*) ;; *) export TRACKER_PASSWORD_HASH="${TRACKER_PASSWORD_HASH//\$/\\\$}" ;; esac
   fi
-  node scripts/copy-legacy-static.mjs >/dev/null
   # Tests log in and click around: real wall clock, not the pinned one
   unset TRACKER_ALLOW_FIXED_NOW TRACKER_FIXED_NOW
   export OPENAI_API_KEY=e2e-fake OPENAI_BASE_URL="http://127.0.0.1:$E2E_OPENAI_PORT/v1"

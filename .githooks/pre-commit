@@ -25,9 +25,9 @@ if [ -n "$lint_files" ]; then
   pnpm exec eslint $lint_files || fail=1
 fi
 
-if echo "$staged" | grep -qE '^(src/|tests/test_)'; then
+if echo "$staged" | grep -qE '^python/'; then
   echo "pre-commit: python scraper unit tests"
-  (cd tests && "$PYTHON" -m unittest -q \
+  (cd python/tests && "$PYTHON" -m unittest -q \
       test_scrape_job_page_cli test_job_page_generic test_content_wait \
       test_title_gate test_manual_linkedin_scrape) || fail=1
 fi

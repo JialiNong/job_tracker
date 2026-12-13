@@ -1,6 +1,6 @@
 /**
  * The pipeline's pure parts against the Python answers in
- * tests/contract/pipeline_cases.json (a frozen snapshot).
+ * packages/pipeline/test/fixtures/pipeline_cases.json (a frozen snapshot).
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -17,7 +17,7 @@ import type { SourceJob } from "../src/sources/types.js";
 import { isApiTitleExcluded, isOnTopicTitle, isTitleExcluded, titleMatchesAutoPass } from "../src/title-gate.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const cases: any = JSON.parse(readFileSync(resolve(here, "../../../tests/contract/pipeline_cases.json"), "utf8"));
+const cases: any = JSON.parse(readFileSync(resolve(here, "fixtures/pipeline_cases.json"), "utf8"));
 const each = (list: any[]) => list.map((c, i) => [i, c] as [number, any]);
 
 /** A SourceJob in the shape the Python side recorded. */

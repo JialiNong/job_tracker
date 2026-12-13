@@ -49,12 +49,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: python/requirements*.txt
 
       - name: Install dependencies
         run: |
           pnpm install --frozen-lockfile
-          pip install -r requirements-dev.txt
-          pip install --no-deps -e .
+          pip install -r python/requirements-dev.txt
+          pip install --no-deps -e python
           pnpm --filter @tracker/web exec playwright install --with-deps chromium
 
       - name: Migrate test database
@@ -70,7 +71,7 @@ jobs:
         run: pnpm -r --if-present test
 
       - name: Python scraper unit tests
-        working-directory: tests
+        working-directory: python/tests
         run: >-
           python -m unittest
           test_scrape_job_page_cli test_job_page_generic test_content_wait

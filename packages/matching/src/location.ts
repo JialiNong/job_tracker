@@ -1,4 +1,4 @@
-/** Port of scrub_bullet_location (src/core/indeed_meta.py): never treat a separator or rating chip as a place. */
+/** Port of scrub_bullet_location (python/src/core/indeed_meta.py): never treat a separator or rating chip as a place. */
 import { pyStrip } from "./py.js";
 
 const SEPARATOR_ONLY = /^[\t\n\x0b\x0c\r •·∙⋅|\-–—]+$/;

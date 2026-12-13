@@ -1,6 +1,6 @@
 /**
  * The matcher's pure parts against the Python answers in
- * tests/contract/matching_cases.json (a frozen snapshot).
+ * packages/matching/test/fixtures/matching_cases.json (a frozen snapshot).
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -14,7 +14,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const cases: any = JSON.parse(readFileSync(resolve(here, "../../../tests/contract/matching_cases.json"), "utf8"));
+const cases: any = JSON.parse(readFileSync(resolve(here, "fixtures/matching_cases.json"), "utf8"));
 const indexed = (list: unknown[]) => list.map((c, i) => [i, c] as [number, any]);
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 

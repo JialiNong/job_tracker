@@ -1,6 +1,6 @@
 /**
  * Python string behaviour the matcher depends on, so the TypeScript port
- * gives the same answers as src/matching and src/core:
+ * gives the same answers as python/src/matching and python/src/core:
  * - len() counts code points (an emoji is 1), String.length counts UTF-16 units
  * - str.isspace / re's \s / str.split() / str.strip() use a slightly
  *   different whitespace set than JavaScript (\x1c-\x1f and \x85 are

@@ -2,7 +2,7 @@
 
 The model reads the CV (`docs/user_profile.md`) and the job posting, then **classifies** the job.
 It does not produce the final score: code turns these labels into a score with the weights in
-`MATCH_WEIGHTS` (`src/core/config.py`). Company business / markets (layer 2) are looked up
+`MATCH_WEIGHTS` (`python/src/core/config.py`). Company business / markets (layer 2) are looked up
 separately.
 
 ## Hard fails — set `hard_fail` and quote the posting in `hard_fail_evidence`

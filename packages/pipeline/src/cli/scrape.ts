@@ -129,7 +129,7 @@ const client = apiKey ? await createOpenAiClient(apiKey) : null;
 function scrape(source: string, args: string[]): Promise<{ code: number; counts: RunCounts | null }> {
   return new Promise((resolve) => {
     const out = createWriteStream(join(LOG_DIR, `${source}_${fileStamp}.log`));
-    const child = spawn(PYTHON, [`src/scrapers/${source}_scraper.py`, ...args], {
+    const child = spawn(PYTHON, [`python/src/scrapers/${source}_scraper.py`, ...args], {
       cwd: ROOT,
       env: { ...process.env, PIPELINE_RUN_ID: runId },
       stdio: ["ignore", "pipe", "pipe"],

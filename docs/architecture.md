@@ -105,7 +105,7 @@ caffeinate -i pnpm pipeline scrape --days 3 --hours 72 --pages 2
 | `/indeed [days] [pages]` | Indeed lane only (`--only indeed`). `days` ∈ 1/3/7/14, default 1. Examples: `/indeed`, `/indeed 3`, `/indeed 1 2` |
 | `/indeed_ok` | Resume Indeed after human verification (also: inline **Continue** button) |
 
-**Per-source progress:** each lane sends two short Telegram notes — scrape done (matching started) with the run's card counts, then matching done with a matcher outcome line (new on Tracker / already stored / below cut-off). Indeed and LinkedIn do not wait for each other to start matching. The counts come from `src/scrapers/run_summary.py`: the scraper prints one `RUN_SUMMARY {json}` line at exit (cards read; skipped as title excluded / AI-unrelated title / already stored / card not loaded; opened → saved / non-English JD / detail timeout), and `pnpm pipeline scrape` formats it (`packages/pipeline/src/scrape-summary.ts`). Numbers only, no links.
+**Per-source progress:** each lane sends two short Telegram notes — scrape done (matching started) with the run's card counts, then matching done with a matcher outcome line (new on Tracker / already stored / below cut-off). Indeed and LinkedIn do not wait for each other to start matching. The counts come from `python/src/scrapers/run_summary.py`: the scraper prints one `RUN_SUMMARY {json}` line at exit (cards read; skipped as title excluded / AI-unrelated title / already stored / card not loaded; opened → saved / non-English JD / detail timeout), and `pnpm pipeline scrape` formats it (`packages/pipeline/src/scrape-summary.ts`). Numbers only, no links.
 
 **Match cards** show the company line (`🏢`) for every source, LinkedIn and Indeed included.
 
@@ -117,7 +117,7 @@ caffeinate -i pnpm pipeline scrape --days 3 --hours 72 --pages 2
 
 **Destination:** Job cards, pipeline Done/error status, and Indeed challenge alerts go to the configured forum topic (`TELEGRAM_CHAT_ID` + `TELEGRAM_MESSAGE_THREAD_ID` — Jiali Personal Hub → Job Assistance). Command authorization stays on `TELEGRAM_ALLOWED_USER_ID` (your personal account). Slash-command replies (`/start`, Started, …) stay in the topic you typed in; send commands from Job Assistance so those stay there too.
 
-Start the bot: `python3 src/tg/bot.py`
+Start the bot: `python3 python/src/tg/bot.py`
 
 ### 2.2.1 Indeed human verification handshake
 
@@ -136,7 +136,7 @@ Indeed pacing is slower and more human-like than LinkedIn: random think-time bef
 
 ### 2.2.2 Fetch details / Log Job page wait
 
-Tracker **Fetch details**, **Run AI** (when the card has no stored JD), and Log Job scrape open the posting in debug Chrome (`src/scrapers/job_page.py`). After `goto`:
+Tracker **Fetch details**, **Run AI** (when the card has no stored JD), and Log Job scrape open the posting in debug Chrome (`python/src/scrapers/job_page.py`). After `goto`:
 
 1. Wait 2–3 seconds so LinkedIn / Indeed / Glassdoor can paint
 2. If the job text is still not readable (login, cookie, captcha, “Show more”), Telegram asks you to click in the debug window
@@ -148,12 +148,12 @@ A `goto` timeout no longer aborts the extract — the listing is often already o
 
 | Command | Purpose |
 |---------|---------|
-| `python3 src/scrapers/indeed_scraper.py [-k …] [-p N] [-j N] [--days N]` | Indeed only, no matching (default 3 pages × 15, last 1 day) |
-| `python3 src/scrapers/linkedin_scraper.py [-k …] [-p N] [-j N] [--hours N]` | Full LinkedIn keyword loop (default 3 pages × 30; `--hours` < 24 → 2 pages; time window default config 24h, or `--hours`) |
+| `python3 python/src/scrapers/indeed_scraper.py [-k …] [-p N] [-j N] [--days N]` | Indeed only, no matching (default 3 pages × 15, last 1 day) |
+| `python3 python/src/scrapers/linkedin_scraper.py [-k …] [-p N] [-j N] [--hours N]` | Full LinkedIn keyword loop (default 3 pages × 30; `--hours` < 24 → 2 pages; time window default config 24h, or `--hours`) |
 | `pnpm pipeline match [-l N] [-s source] [-t 7.0]` | AI match only (jobs without `matched_at`) |
 | Tracker web UI **Log Job** | Manual job URLs → Tracker (default `status=pending`; mark applied optional). Already on Tracker with a full card: skip, or mark applied when requested. Link-only / `ai_pending` Tracker rows are scraped in place (notes / timeline kept). Chrome / Indeed / AI failure still saves a **new** URL stub (`ai_pending`). |
 | `POST /api/agent/jobs` | Agent picks as link-only Tracker stubs: `pending`, `recommended_by` from the request (per-job `recommended_by` wins), per-job title / company / location. No browser / no AI; a job_id already in `matched_jobs` / `jobs` / `timeout_jobs` is skipped with no write. Skips on Unmatched are returned as `below_threshold` (title, score, `/unmatched?open=` path) and tagged `agent_recommended_by` on the `jobs` row so Overview and Unmatched can show the disagreement. Score later with Tracker **Select missing details** → **Run AI for selected**. |
-| `python3 scripts/db/export_demo_json.py` | Same fictional dataset as Extended JSON for Postgres (`pnpm db demo:seed`) |
+| `python3 python/scripts/db/export_demo_json.py` | Same fictional dataset as Extended JSON for Postgres (`pnpm db demo:seed`) |
 | `pnpm db demo:seed` | Load fictional data into a Postgres DB whose name ends in `_demo` (nightly demo reset) |
 | `./scripts/start_web_demo.sh [port]` | Next.js public-demo mode against Postgres `tracker_demo` (default `:3001`) |
 | `pnpm --filter @tracker/pipeline eval …` | Matcher evaluation |
@@ -220,7 +220,7 @@ Indeed search URL (`INDEED_CONFIG`): `de.indeed.com/jobs?q=<keyword>&l=&fromage=
 
 LinkedIn time window: `f_TPR=r<hours × 3600>`.
 
-Budgets are defined in `src/core/config.py` (`FULL_MAX_PAGES`, `INDEED_JOBS_PER_PAGE`, `LINKEDIN_JOBS_PER_PAGE`, `LINKEDIN_SHORT_WINDOW_MAX_PAGES`). `pnpm pipeline scrape` reads them at start; `--pages` overrides `FULL_MAX_PAGES`. A standalone `linkedin_scraper.py --hours N` run without `-p` uses `linkedin_default_max_pages(hours)`.
+Budgets are defined in `python/src/core/config.py` (`FULL_MAX_PAGES`, `INDEED_JOBS_PER_PAGE`, `LINKEDIN_JOBS_PER_PAGE`, `LINKEDIN_SHORT_WINDOW_MAX_PAGES`). `pnpm pipeline scrape` reads them at start; `--pages` overrides `FULL_MAX_PAGES`. A standalone `linkedin_scraper.py --hours N` run without `-p` uses `linkedin_default_max_pages(hours)`.
 
 ---
 
@@ -273,7 +273,7 @@ flowchart TD
 
 Unified title-gate entry point:
 
-`should_skip_title_before_click()` → `src/core/title_gate.py`
+`should_skip_title_before_click()` → `python/src/core/title_gate.py`
 
 ---
 
@@ -314,7 +314,7 @@ flowchart TD
 | Job labels and hard fails | Model (`MATCH_JOB_MODEL`, default `gpt-5.4-mini`), rules in [`matching_rules.md`](./matching_rules.md). Every hard fail and German requirement must quote the posting |
 | What a label does | Code (`score_job`). Only `backend_language_ask = required_non_js` fails on backend; `implied_non_js` is −1. Duties like "lead a squad / lead projects" → `lead_or_above` (−3) |
 | Company business / markets | Model with web search (`MATCH_COMPANY_MODEL`), cached per normalised company name in the `company_profiles` table. Only for jobs that passed layer 1 |
-| Final score | Code, `MATCH_WEIGHTS` in `src/core/config.py`. Tune preferences there, not in prompts |
+| Final score | Code, `MATCH_WEIGHTS` in `python/src/core/config.py`. Tune preferences there, not in prompts |
 | Tracker cut-off | `MATCH_THRESHOLD` (`.env`, default 7.0) and `MATCH_BLOCKED_COMPANIES` (case-insensitive) |
 
 **Stored fields:** `match_score`, `match_gate` (`scored`, `german`, `non_english`, `stack`, `leadership`, `not_web_dev`, `backend_heavy`, `too_many_years`, `contract_or_location`, `blocked_company`, `incomplete_desc`, `empty_desc`, `score_failed`; older rows may still carry `ai_ml`), `disqualification_reason` (quote), `summary`, `match_reasons` (Business / Customers/markets / Stack / score breakdown), `red_flags` (watch-out), `job_labels`, `company_profile`. JDs are never cleared.
@@ -375,35 +375,46 @@ job_scraper/
 │   ├── user_profile.md          # resume / profile
 │   ├── images/                  # README screenshots / GIFs
 │   └── archive/testing/         # past one-off test / verification reports
-├── pyproject.toml               # `pip install -e .` → src/ packages are importable (no sys.path edits)
-├── src/                         # Python: browser scrapers + Telegram bot only. Layers: CLI / tg → services → scrapers → core
-│   ├── core/                    # bottom layer: never imports scrapers / services / tg
-│   │   ├── paths.py             # PROJECT_ROOT (config/, logs/ … are found from here)
-│   │   ├── config.py            # keywords, title blacklist, platform URLs
-│   │   ├── db_mongo.py          # scraper save functions; old name kept, re-exports pg_store
-│   │   ├── pg_store.py          # scrapers write jobs / timeouts / stats to Postgres
-│   │   ├── job_url.py           # Log Job URL parse / Indeed jk= + job-id variants / stubs / replace-link fields
-│   │   ├── title_gate.py        # pre-click title gate: blacklist → auto-pass → AI title check
-│   │   ├── jd_quality.py        # is a scraped JD empty / incomplete / ok to match?
-│   │   ├── language.py          # Lingua English-only gate
-│   │   ├── text.py              # strip_html
-│   │   ├── browser.py           # debug-Chrome CDP connect + Playwright page helpers (no Playwright import)
-│   │   ├── indeed_meta.py       # Indeed company / location header parsing, rating-chip guard
-│   │   ├── indeed_resume.py     # resume flag for the Indeed captcha handshake (bot writes, scraper waits)
-│   │   ├── pipeline_lock.py     # Single-flight pidfile for pnpm pipeline scrape
-│   ├── scrapers/                # Indeed / LinkedIn scrapers; `job_page.py` = one-URL extract
-│   │   ├── challenge_wait.py    # Indeed captcha detect + auto-continue / Telegram resume
-│   │   ├── content_wait.py      # Fetch details: settle + wait for a click, Telegram when it worked
-│   │   └── cli.py               # shared --keywords / --max-pages / --hours / --days options
-│   ├── services/                # shared helpers for the scrapers
-│   │   └── browser_session.py   # lazy Playwright + first debug-Chrome tab
-│   └── tg/                      # Telegram — package is not named `telegram` (would shadow python-telegram-bot)
-│       ├── bot.py               # Bot: commands in (/jobs, /linkedin, /indeed, /indeed_ok)
-│       ├── client.py            # Push out: sync Bot API sendMessage helper
-└── scripts/
-    ├── start_web_demo.sh        # Next.js TRACKER_DEMO against Postgres `tracker_demo`
-    ├── db/                      # export_demo_json.py (fictional screenshot + demo data)
-    └── tools/                   # generate_password_hash, scrape_job_page, export_pipeline_config
+├── apps/web/                    # Next.js app (live Tracker)
+│   ├── src/                     # pages, route handlers, components, server/ (Prisma)
+│   ├── public/static/           # CSS + images (served as /static/…)
+│   ├── e2e/                     # Playwright (TS): tests/ = data flows, ui/ = phone + desktop layout check
+│   └── contract/                # API contract snapshots (Python runner, JSON fixture + cases)
+├── packages/                    # TS: core, db (Prisma), matching, pipeline
+├── config/                      # ats_companies.json (shared by Python config + packages/pipeline)
+├── python/                      # everything Python: browser scrapers + Telegram bot
+│   ├── pyproject.toml           # `pip install -e python` → python/src packages are importable (no sys.path edits)
+│   ├── requirements.txt         # + requirements-dev.txt
+│   ├── src/                         # Python: browser scrapers + Telegram bot only. Layers: CLI / tg → services → scrapers → core
+│   │   ├── core/                    # bottom layer: never imports scrapers / services / tg
+│   │   │   ├── paths.py             # PROJECT_ROOT (config/, logs/ … are found from here)
+│   │   │   ├── config.py            # keywords, title blacklist, platform URLs
+│   │   │   ├── db_mongo.py          # scraper save functions; old name kept, re-exports pg_store
+│   │   │   ├── pg_store.py          # scrapers write jobs / timeouts / stats to Postgres
+│   │   │   ├── job_url.py           # Log Job URL parse / Indeed jk= + job-id variants / stubs / replace-link fields
+│   │   │   ├── title_gate.py        # pre-click title gate: blacklist → auto-pass → AI title check
+│   │   │   ├── jd_quality.py        # is a scraped JD empty / incomplete / ok to match?
+│   │   │   ├── language.py          # Lingua English-only gate
+│   │   │   ├── text.py              # strip_html
+│   │   │   ├── browser.py           # debug-Chrome CDP connect + Playwright page helpers (no Playwright import)
+│   │   │   ├── indeed_meta.py       # Indeed company / location header parsing, rating-chip guard
+│   │   │   ├── indeed_resume.py     # resume flag for the Indeed captcha handshake (bot writes, scraper waits)
+│   │   │   ├── pipeline_lock.py     # Single-flight pidfile for pnpm pipeline scrape
+│   │   ├── scrapers/                # Indeed / LinkedIn scrapers; `job_page.py` = one-URL extract
+│   │   │   ├── challenge_wait.py    # Indeed captcha detect + auto-continue / Telegram resume
+│   │   │   ├── content_wait.py      # Fetch details: settle + wait for a click, Telegram when it worked
+│   │   │   └── cli.py               # shared --keywords / --max-pages / --hours / --days options
+│   │   ├── services/                # shared helpers for the scrapers
+│   │   │   └── browser_session.py   # lazy Playwright + first debug-Chrome tab
+│   │   └── tg/                      # Telegram — package is not named `telegram` (would shadow python-telegram-bot)
+│   │       ├── bot.py               # Bot: commands in (/jobs, /linkedin, /indeed, /indeed_ok)
+│   │       ├── client.py            # Push out: sync Bot API sendMessage helper
+│   ├── tests/                   # Python unit tests (scrapers, pg_store, Telegram bot)
+│   └── scripts/
+│       ├── db/                  # export_demo_json.py (fictional screenshot + demo data)
+│       └── tools/               # generate_password_hash, scrape_job_page, export_pipeline_config
+└── scripts/                     # shell: run_tests, run_e2e_next, check_ui, run_contract_next, merge_when_green
+    └── start_web_demo.sh        # Next.js TRACKER_DEMO against Postgres `tracker_demo`
 ```
 
 ---

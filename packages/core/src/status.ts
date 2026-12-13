@@ -1,6 +1,6 @@
 /**
  * Tracker status + application timeline rules. Port of src/web/status.py;
- * checked against the Python answers in tests/contract/rule_cases.json.
+ * checked against the Python answers in apps/web/contract/rule_cases.json.
  *
  * A "TrackerJob" is the Tracker card in the shape the rules were written for
  * (snake_case, timeline as [{step, at}]). Dates are instants or strings.

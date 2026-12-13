@@ -1,7 +1,7 @@
 /**
  * Load the fictional demo dataset into a *_demo Postgres database.
  *
- * Builds Mongo-shaped JSON via scripts/db/export_demo_json.py (dates relative
+ * Builds Mongo-shaped JSON via python/scripts/db/export_demo_json.py (dates relative
  * to today), then runs the same transform + replaceAll path as contract:seed.
  *
  *   DATABASE_URL=postgresql://…/tracker_demo pnpm db demo:seed
@@ -42,7 +42,7 @@ function parseArgs(argv: string[]): { today?: string; seed?: string } {
 }
 
 function exportDemoJson(opts: { today?: string; seed?: string }): MongoSource {
-  const script = resolve(root, "scripts/db/export_demo_json.py");
+  const script = resolve(root, "python/scripts/db/export_demo_json.py");
   const args = [script];
   if (opts.seed) args.push("--seed", opts.seed);
   if (opts.today) args.push("--today", opts.today);
@@ -50,7 +50,7 @@ function exportDemoJson(opts: { today?: string; seed?: string }): MongoSource {
   const result = spawnSync(python, args, {
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
-    env: { ...process.env, PYTHONPATH: [resolve(root, "src"), process.env.PYTHONPATH].filter(Boolean).join(":") },
+    env: { ...process.env, PYTHONPATH: [resolve(root, "python", "src"), process.env.PYTHONPATH].filter(Boolean).join(":") },
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {

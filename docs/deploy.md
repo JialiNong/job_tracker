@@ -41,7 +41,7 @@ run it against Neon.
 | Root Directory | `apps/web` |
 | Framework Preset | Next.js (detected) |
 | Build / Install Command | leave the defaults |
-| Include files outside the root directory | on (default): the build copies `static/` from the repo root |
+| Include files outside the root directory | on (default): the app imports the workspace packages in `packages/` (CSS and images are committed in `apps/web/public/static`) |
 
 Environment variables (Production and Preview):
 

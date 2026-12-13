@@ -30,7 +30,7 @@ Pick the **highest** tier any part of the change hits.
 |------|----------------|-----------------|---------------|--------|
 | **Trivial** | Add a value to an existing enum / allowlist, label or copy, config constant, rename, docs, ≤ ~50 lines of plain logic | Nothing extra. Update the existing test if one asserts the list | No | None |
 | **Normal** | Feature or bugfix in logic, new data field, filter, count, form field | Add / update unit tests; run the Vitest package you touched (`pnpm --filter <pkg> test`) | Only if pixels move (see Layout) | One `change-reviewer` round |
-| **Layout** | `static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, ids/classes the CSS targets | Phone + desktop rules in [references/web-ui.md](references/web-ui.md) | **Yes** | One `change-reviewer` round if the overlay structure changed; else none |
+| **Layout** | `apps/web/public/static/css/**`, overlays / sheets / drawers / dropdowns, toolbar or filter layout, select styling, ids/classes the CSS targets | Phone + desktop rules in [references/web-ui.md](references/web-ui.md) | **Yes** | One `change-reviewer` round if the overlay structure changed; else none |
 | **Sensitive** | New or changed auth / session / middleware; a new route, or new inputs on an existing one; rendering scraped HTML or user URLs; secrets / env; a Prisma migration that alters existing columns; Telegram commands; CDP / Chrome | As Normal, plus the matching e2e suite (`./scripts/run_tests.sh <suite>`) | If pixels move | `change-reviewer` + `security-reviewer`, max 2 rounds ([change-review-loop](../change-review-loop/SKILL.md)) |
 
 Adding a value to an allowlist that a token route already checks (e.g. a new agent name) is **Trivial**, not Sensitive.

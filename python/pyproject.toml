@@ -1,0 +1,19 @@
+# Makes python/src importable (core, scrapers, tg, …) without sys.path hacks.
+#
+#   pip install -e python --no-deps     (from the repo root)
+#
+# Always install editable: code finds config/, docs/ and logs/ relative to
+# the repo (core.paths.PROJECT_ROOT), so a copied wheel would not.
+# Runtime dependencies stay in requirements.txt (tests: requirements-dev.txt).
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "job-scraper"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -16,9 +16,8 @@ pnpm db:up                            # local Postgres 16 on 127.0.0.1:54329
 For the browser scrapers and the test runners:
 
 ```bash
-pip3 install -r requirements-dev.txt   # includes requirements.txt
-pip3 install --no-deps -e .   # makes src/ importable for the scrapers
-playwright install chromium   # used by the E2E tests
+pip3 install -r python/requirements-dev.txt   # includes requirements.txt
+pip3 install --no-deps -e python   # makes python/src importable for the scrapers
 ```
 
 ## 2. Environment
@@ -79,7 +78,7 @@ Schema: [pg-schema.md](./pg-schema.md) and `packages/db/prisma/schema.prisma`. F
 - `docs/user_profile.md` — CV the model reads (gitignored; on GitHub Actions it comes from the `USER_PROFILE_MD` secret)
 - `docs/matching_rules.md` — hard fails and label schema
 - `MATCH_WEIGHTS` in `packages/matching/src/weights.ts` — how labels become a score
-- Keywords and title gates: `packages/pipeline/src/config.generated.json`, exported from `src/core/config.py` by `scripts/tools/export_pipeline_config.py`
+- Keywords and title gates: `packages/pipeline/src/config.generated.json`, exported from `python/src/core/config.py` by `python/scripts/tools/export_pipeline_config.py`
 
 ## 5. Run it
 
@@ -98,7 +97,7 @@ All commands and flags: [pipeline.md](./pipeline.md). Raise `MATCH_THRESHOLD` fo
 
 The Next.js app is covered by **Vitest unit tests** (`apps/web/test`, `packages/*/test`) and **Playwright e2e** (`apps/web/e2e`, TypeScript, against Next.js + the local test Postgres). Run the suite for the area you changed, not the whole tree.
 
-Python unit tests under `tests/test_*.py` cover the browser scrapers, the scraper Postgres store and the Telegram bot (`./scripts/run_tests.sh scrape`).
+Python unit tests under `python/tests/test_*.py` cover the browser scrapers, the scraper Postgres store and the Telegram bot (`./scripts/run_tests.sh scrape`).
 
 ```bash
 ./scripts/run_tests.sh              # list suites
@@ -148,8 +147,8 @@ The contract suite compares the app's JSON with snapshots recorded from the old 
 
 ## Legacy Flask + MongoDB stack
 
-The legacy Flask + MongoDB stack (the Python app in `src/web`, `templates/`,
-`static/`, and its MongoDB scripts) has been removed from the repo now that
+The legacy Flask + MongoDB stack (the Python app in the old `src/web`, `templates/`,
+`static/js`, and its MongoDB scripts) has been removed from the repo now that
 Render and Atlas are shut down. The remaining rows use the live stack:
 
 | What | Command |

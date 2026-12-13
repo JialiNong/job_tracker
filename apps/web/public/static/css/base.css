@@ -1,0 +1,578 @@
+/* Shared by every page (loaded first): colour tokens (light + dark), type,
+   the app shell (sidebar + main column) and a few shared controls.
+   Page-specific rules stay in static/css/<page>.css (or static/css/<page>/
+   when that page has more than one stylesheet). Shared job-list chrome is
+   apps/web/public/static/css/shared/job_list.css.
+
+   Layout: status/nav sidebar on the left; main column = page head, then a
+   quiet list (the Tracker's pipeline rail lives on its Overview tab). */
+:root {
+  /* Surfaces: sage-tinted greys */
+  --bg: #eef1ec;
+  --surface: #fafbf8;
+  --surface2: #e6ebe4;
+  --border: #d2d9d0;
+  --text: #1d2a2c;
+  --muted: #576665;
+
+  /* Ultramarine: focus, selection, primary action */
+  --accent: #3448c5;
+  --accent-ink: #ffffff;
+  --accent-soft: #dfe3fb;
+
+  --danger: #a64338;
+  --success: #266f46;
+  --warning: #89580a;
+
+  /* Job status colours (one system for pills, dots, timelines) */
+  --pending: #4f6673;
+  --applied: #33649e;
+  --screening: #4b4f91;
+  --rejected: #a64338;
+  --interview: #885a0d;
+  --cancelled: #6d5c4a;
+  --offer: #266f46;
+  --unsuitable: #70559d;
+  --closed: #545b5a;
+  --closed_no_reply: #5b6563;
+  --prev_rejected: #a63f5d;
+  --too_many_questions: #786010;
+  --repost: #266c75;
+  --duplicate: #945222;
+
+  --on-solid: #ffffff; /* text on a solid status fill */
+
+  /* AI recommendations */
+  --ai: #6851b6;
+
+  /* Manual highlights (gold chip, dark ink in both themes) */
+  --hl: #f0c75e;
+  --hl-ink: #2b2004;
+
+  /* Activity heatmap ramp */
+  --heat-0: #e1e6df;
+  --heat-1: #c3cdf0;
+  --heat-2: #8d9ee6;
+  --heat-3: #5b6fd6;
+  --heat-4: #3448c5;
+
+  --shadow: rgba(20, 32, 32, .14);
+  --scrim: rgba(20, 28, 30, .45);
+
+  /* Same pairing as purpose.app: Garamond for names, Jakarta for the UI. */
+  --f-display: "EB Garamond", "Iowan Old Style", Palatino, serif;
+  --f-body: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "SFMono-Regular", Consolas, monospace;
+
+  --side-w: 224px;
+  --drawer-w: min(560px, 44vw);
+  /* Phone: one height for buttons / selects / toolbar chrome */
+  --phone-ctrl-h: 30px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121819;
+    --surface: #192123;
+    --surface2: #222c2e;
+    --border: #2c383a;
+    --text: #e2e8e4;
+    --muted: #919e9a;
+    --accent: #8e9bff;
+    --accent-ink: #0f1430;
+    --accent-soft: #262d55;
+    --danger: #e18072;
+    --success: #5cbf84;
+    --warning: #e0a646;
+    --pending: #8fb0c4;
+    --applied: #6fa3e0;
+    --screening: #a0a6ef;
+    --rejected: #e18072;
+    --interview: #e0a646;
+    --cancelled: #c4b09a;
+    --offer: #5cbf84;
+    --unsuitable: #b39ce0;
+    --closed: #959e9c;
+    --closed_no_reply: #a7b0ae;
+    --prev_rejected: #e17d98;
+    --too_many_questions: #d9bb4f;
+    --repost: #5fc0c9;
+    --duplicate: #e59a62;
+    --ai: #b39ce0;
+    --on-solid: #10181a;
+    --hl: #e8bd52;
+    --hl-ink: #241a02;
+    --heat-0: #1f282a;
+    --heat-1: #28325a;
+    --heat-2: #3c4a95;
+    --heat-3: #5f6fd0;
+    --heat-4: #8e9bff;
+    --shadow: rgba(0, 0, 0, .45);
+    --scrim: rgba(0, 0, 0, .55);
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 var(--f-body);
+  min-height: 100vh;
+}
+
+/* Public demo subdomain (TRACKER_DEMO=1): notice + hide Log out / scrape-AI chrome */
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  padding: 8px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.demo-banner strong {
+  font-family: var(--f-body);
+  font-weight: 700;
+  color: var(--accent);
+}
+body[data-demo="1"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+body[data-demo="1"] > .demo-banner { flex: none; }
+body[data-demo="1"] > .app {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+body[data-demo="1"] .side {
+  /* Stay inside the flex shell under the banner (not a second 100vh) */
+  height: auto;
+  max-height: 100%;
+  align-self: stretch;
+}
+body[data-demo="1"] .side-logout { display: none; }
+/* Soft writes stay; scrape / Run AI / Fetch details are blocked server-side (and omitted in React) */
+body[data-demo="1"] #selectMissingBtn,
+body[data-demo="1"] #selectMissingAiBtn,
+body[data-demo="1"] #fetchSelectedBtn,
+body[data-demo="1"] #runAiSelectedBtn,
+body[data-demo="1"] .btn-run-ai,
+body[data-demo="1"] .btn-fetch-details,
+body[data-demo="1"] #submitBtn,
+body[data-demo="1"] .demo-hide-ai { display: none !important; }
+.demo-only { display: none !important; }
+body[data-demo="1"] .demo-only { display: list-item !important; }
+@media (max-width: 720px) {
+  .demo-banner { padding: 8px 12px; font-size: 12px; }
+  body[data-demo="1"] .side {
+    height: auto;
+    max-height: none;
+  }
+}
+button, input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ── App shell ─────────────────────────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.side {
+  position: sticky; top: 0;
+  height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 22px;
+  padding: 20px 12px 16px;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+}
+.brand {
+  display: inline-flex; align-items: center; gap: .35em;
+  font: 600 1.5rem/1.1 var(--f-display);
+  letter-spacing: -0.03em;
+  color: var(--text);
+  text-decoration: none;
+  padding: 4px 10px 0;
+}
+.brand-mark { width: 1.1em; height: 1.1em; flex: none; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav a, .side-logout {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: .93rem;
+}
+.nav a:hover, .side-logout:hover { background: var(--surface2); }
+.nav a[aria-current="page"] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-weight: 700;
+}
+.nav svg {
+  width: 17px; height: 17px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+  color: var(--muted);
+}
+.nav-count {
+  margin-left: auto;
+  font: 700 .75rem/1 var(--f-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.nav-count:empty { display: none; }
+.side-label {
+  font-size: .8rem; font-weight: 700; color: var(--muted);
+  padding: 0 10px 6px;
+}
+.side-extra { display: flex; flex-direction: column; flex: none; }
+/* display:flex above would otherwise keep [hidden] visible. */
+.side-extra[hidden] { display: none; }
+/* flex: none so a long status list makes the sidebar scroll instead of
+   squeezing under "Log out" (it used to draw over it on short windows) */
+.side-logout { margin-top: auto; color: var(--muted); font-size: .88rem; }
+
+.main {
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 20px 28px 72px;
+}
+.page-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.page-head h1 { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
+.page-head p { color: var(--muted); font-size: .9rem; max-width: 70ch; margin-top: 4px; }
+.page-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ── Shared controls ───────────────────────────────────────────── */
+.ui-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 7px 12px;
+  font-size: .85rem; font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ui-btn:hover { background: var(--surface2); }
+.ui-btn.active, .ui-btn[aria-pressed="true"], .ui-btn[aria-expanded="true"] {
+  background: var(--accent-soft); border-color: var(--accent);
+}
+.ui-btn:disabled { opacity: .45; pointer-events: none; }
+
+.tabs {
+  display: inline-flex; gap: 2px; padding: 3px;
+  background: var(--surface2);
+  border-radius: 7px;
+}
+.tabs button {
+  border: 0; background: none; cursor: pointer;
+  padding: 5px 14px; border-radius: 5px;
+  font-size: .88rem; font-weight: 700; color: var(--muted);
+}
+.tabs button[aria-selected="true"] {
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+
+.search { position: relative; flex: 1 1 260px; min-width: 0; display: flex; }
+.search svg {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 16px;
+  fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round;
+  pointer-events: none;
+}
+.toolbar .search input[type="search"] { padding-left: 34px; min-width: 0; width: 100%; }
+
+.filter-pop { position: relative; }
+.pop {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  display: grid; gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px var(--shadow);
+  overflow-x: hidden;
+}
+.pop[hidden] { display: none; }
+.pop > label {
+  display: grid; gap: 4px;
+  font-size: .8rem; font-weight: 700; color: var(--muted);
+}
+.pop select, .pop input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 7px 9px;
+  font-size: .88rem; font-weight: 400;
+}
+/* Custom chevron, inset from the edge so long labels (Bundesagentur)
+   and Log Job selects are not flush with the border. html prefix beats
+   later page CSS padding shorthand. */
+html .toolbar select,
+html .pop select,
+html select.option-input,
+html .status-select,
+html .status-side-select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 32px;
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23576665' d='M2.6 4.2 6 7.6l3.4-3.4'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  html .toolbar select,
+  html .pop select,
+  html select.option-input,
+  html .status-select,
+  html .status-side-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23919e9a' d='M2.6 4.2 6 7.6l3.4-3.4'/%3E%3C/svg%3E");
+  }
+}
+.pop .filter-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+/* Two native date inputs will not shrink below ~150px; stack them so the
+   range stays inside the 360px panel instead of spilling out the sides. */
+.pop .filter-dates {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+.pop .filter-dates span { justify-self: center; }
+.pop .filter-group.hidden-filter { display: none; }
+
+/* Phone: dimmed layer behind the Filters sheet (and Tracker details). */
+.pop-scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: var(--scrim);
+  cursor: pointer;
+}
+html.ui-lock,
+html.ui-lock body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.ui-lock body {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  right: 0;
+}
+
+/* ── Phone: sidebar becomes a top bar ──────────────────────────────
+   Also on short screens (a phone in landscape): a full-height sidebar
+   would not fit there. Keep this query in sync with the stats-bar
+   block in index.css. */
+@media (max-width: 760px), (max-height: 520px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .side {
+    position: static; height: auto; overflow: visible;
+    flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start;
+    gap: 6px 10px;
+    padding: 8px 12px;
+    border-right: 0; border-bottom: 1px solid var(--border);
+  }
+  .brand { padding: 0; font-size: 1.05rem; }
+  .nav {
+    flex-direction: row; order: 3; flex-basis: 100%;
+    overflow-x: auto; gap: 2px; scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { white-space: nowrap; padding: 4px 8px; font-size: .86rem; }
+  .side-logout { margin: 0 0 0 auto; padding: 2px 6px; }
+  .nav, .side-extra { min-width: 0; max-width: 100%; }
+  .side-extra { order: 4; flex-basis: 100%; }
+  .side-extra[hidden] { display: none; }
+  .side-label { display: none; }
+  .main { padding: 12px 12px 72px; gap: 12px; }
+  .page-head { gap: 8px; }
+  .tabs { padding: 2px; }
+  .tabs button { padding: 3px 10px; font-size: .82rem; }
+  .toolbar { gap: 6px; }
+  .search svg { left: 9px; width: 14px; height: 14px; }
+
+  /* An absolute Filters pop expands the document; pin it in the viewport. */
+  html, body, .app { overflow-x: hidden; }
+  html .pop:not([hidden]) {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: min(72dvh, calc(100dvh - 24px - env(safe-area-inset-bottom, 0px)));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 120;
+    -webkit-overflow-scrolling: touch;
+  }
+  html .pop-scrim:not([hidden]) { display: block; }
+
+  /* html prefix: page CSS loads after this file and would otherwise win.
+     One control height across Tracker / Unmatched / Timeouts / Log Job. */
+  html .ui-btn,
+  html .filter-highlights,
+  html .toolbar select,
+  html .toolbar input[type="search"],
+  html .toolbar input[type="date"],
+  html .toolbar input[type="number"],
+  html .pop select,
+  html .pop input,
+  html .watchlist-chip,
+  html .row-open,
+  html .status-select,
+  html .page-btn,
+  html .pager button,
+  html #pager button,
+  html .pagination-btn,
+  html .pagination button,
+  html .btn,
+  html .btn-apply,
+  html .btn-run-ai,
+  html .btn-fetch-details,
+  html .btn-save,
+  html .btn-add-qa,
+  html .btn-open,
+  html .hl-add-btn,
+  html .progress-btn,
+  html .status-side-select,
+  html .info-save-btn,
+  html .info-cancel-btn,
+  html .info-input,
+  html .applicant-pos-input,
+  html .replace-link-input,
+  html .delete-job-btn,
+  html .option-input,
+  html .batch-fetch-bar .batch-fetch-btn,
+  html .batch-fetch-bar .btn-fetch-details,
+  html .batch-fetch-bar .btn-run-ai {
+    box-sizing: border-box;
+    min-height: var(--phone-ctrl-h);
+    height: var(--phone-ctrl-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: .78rem;
+  }
+  html .ui-btn,
+  html .filter-highlights,
+  html .watchlist-chip,
+  html .row-open,
+  html .page-btn,
+  html .pager button,
+  html #pager button,
+  html .pagination-btn,
+  html .pagination button,
+  html .btn,
+  html .btn-apply,
+  html .btn-run-ai,
+  html .btn-fetch-details,
+  html .btn-save,
+  html .btn-add-qa,
+  html .btn-open,
+  html .hl-add-btn,
+  html .progress-btn,
+  html .info-save-btn,
+  html .info-cancel-btn,
+  html .delete-job-btn,
+  html .batch-fetch-bar .batch-fetch-btn,
+  html .batch-fetch-bar .btn-fetch-details,
+  html .batch-fetch-bar .btn-run-ai {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+  }
+  html .toolbar input[type="search"] {
+    display: block;
+    width: 100%;
+    padding-left: 28px;
+    font-size: 16px; /* avoid iOS zoom; height stays --phone-ctrl-h */
+    line-height: 1.25;
+  }
+  html .option-input,
+  html .info-input,
+  html .applicant-pos-input,
+  html .replace-link-input,
+  html .pop input,
+  html .toolbar input[type="date"],
+  html .toolbar input[type="number"] {
+    font-size: 16px;
+    line-height: calc(var(--phone-ctrl-h) - 2px);
+    padding: 0 8px;
+  }
+  /* Same native-select recipe everywhere: hide the UA arrow, leave room for
+     a chevron, extra top padding so WebKit does not sit the value high. */
+  html .toolbar select,
+  html .pop select,
+  html select.option-input,
+  html .status-select,
+  html .status-side-select {
+    -webkit-appearance: none;
+    appearance: none;
+    font-size: 16px;
+    line-height: 1.15;
+    padding: 2px 32px 0 8px;
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23576665' d='M2.6 4.2 6 7.6l3.4-3.4'/%3E%3C/svg%3E");
+  }
+  html .toolbar select,
+  html .status-side-select { background-color: var(--surface); }
+  html .pop select,
+  html select.option-input,
+  html .status-select { background-color: var(--bg); }
+  html .watchlist-chip { gap: 6px; padding-inline: 10px; }
+  html .row-open { padding-inline: 8px; }
+  html .batch-fetch-bar .batch-fetch-btn,
+  html .batch-fetch-bar .btn-fetch-details,
+  html .batch-fetch-bar .btn-run-ai { padding-inline: 10px; }
+}
+@media (max-width: 760px) and (prefers-color-scheme: dark),
+       (max-height: 520px) and (prefers-color-scheme: dark) {
+  html .toolbar select,
+  html .pop select,
+  html select.option-input,
+  html .status-select,
+  html .status-side-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23919e9a' d='M2.6 4.2 6 7.6l3.4-3.4'/%3E%3C/svg%3E");
+  }
+}

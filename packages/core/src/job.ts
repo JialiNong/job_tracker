@@ -3,7 +3,7 @@
  * (_serialize, company_history_item, _normalize_link), core/job_origin.py
  * (infer_origin) and core/manual_log.py (missing details / Fetch details).
  *
- * Output keeps the field names the frontend reads (tests/contract/
+ * Output keeps the field names the frontend reads (apps/web/contract/
  * consumer_fields.json); internal fields are not exposed.
  */
 import { COUNTRY_LABELS, jobCountry } from "./country.js";

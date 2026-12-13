@@ -1,6 +1,6 @@
 /**
  * URL parsing and the PATCH /status + /timeline rules against the Python
- * answers in tests/contract/rule_cases.json.
+ * answers in apps/web/contract/rule_cases.json.
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -13,7 +13,7 @@ import {
 } from "../src/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const cases = JSON.parse(readFileSync(resolve(here, "../../../tests/contract/rule_cases.json"), "utf8"));
+const cases = JSON.parse(readFileSync(resolve(here, "fixtures/rule_cases.json"), "utf8"));
 const noNetwork = (() => { throw new Error("no network in tests"); }) as unknown as typeof fetch;
 
 beforeAll(() => {

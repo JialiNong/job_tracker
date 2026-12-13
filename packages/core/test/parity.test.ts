@@ -1,6 +1,6 @@
 /**
  * The TypeScript rules against the Python answers in
- * tests/contract/rule_cases.json (a frozen snapshot).
+ * packages/core/test/fixtures/rule_cases.json (a frozen snapshot).
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -13,9 +13,9 @@ import {
 } from "../src/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const cases = JSON.parse(readFileSync(resolve(here, "../../../tests/contract/rule_cases.json"), "utf8"));
+const cases = JSON.parse(readFileSync(resolve(here, "fixtures/rule_cases.json"), "utf8"));
 const consumer: string[] = JSON.parse(
-  readFileSync(resolve(here, "../../../tests/contract/consumer_fields.json"), "utf8"),
+  readFileSync(resolve(here, "../../../apps/web/contract/consumer_fields.json"), "utf8"),
 ).job;
 
 beforeAll(() => {

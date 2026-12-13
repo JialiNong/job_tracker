@@ -1,4 +1,4 @@
-/** Port of src/core/text.py strip_html: raw HTML to readable plain text. */
+/** Port of python/src/core/text.py strip_html: raw HTML to readable plain text. */
 import { decodeHTML } from "entities";
 import { pySplitLines, pyStrip } from "./py.js";
 
