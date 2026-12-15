@@ -1,6 +1,7 @@
 /**
  * Company ATS boards: official public job feeds, no key needed, one company
- * each, from the watchlist config/ats_companies.json (src/sources/ats.py).
+ * each, from the watchlist config/ats_companies.json (src/sources/ats.py);
+ * the daily run adds boards found in Tracker links (src/ats-links.ts).
  * Every run lists all open roles of every watched company; already-saved
  * ones are skipped by job id, so only new openings reach the funnel.
  */
@@ -159,11 +160,17 @@ export const PROVIDERS: Record<string, (entry: AtsEntry) => Promise<SourceJob[]>
 
 export const watchlistPath = () => (isAbsolute(C.watchlist_path) ? C.watchlist_path : join(ROOT, C.watchlist_path));
 
-export async function loadWatchlist(path = watchlistPath()): Promise<AtsEntry[]> {
+/** Every entry in the file, including the ones switched off with "enabled": false. */
+export async function readWatchlist(path = watchlistPath()): Promise<AtsEntry[]> {
   if (!existsSync(path)) return [];
   const data = JSON.parse(await readFile(path, "utf8"));
-  const entries: AtsEntry[] = Array.isArray(data) ? data : data.companies ?? [];
-  return entries.filter((e) => e.slug && e.provider in PROVIDERS && e.enabled !== false);
+  return Array.isArray(data) ? data : data.companies ?? [];
+}
+
+export const isActiveEntry = (e: AtsEntry) => Boolean(e.slug) && e.provider in PROVIDERS && e.enabled !== false;
+
+export async function loadWatchlist(path = watchlistPath()): Promise<AtsEntry[]> {
+  return (await readWatchlist(path)).filter(isActiveEntry);
 }
 
 /** All open roles of every watched company, C.max_workers boards at a time (`days` is not used: boards list open roles). */
