@@ -50,7 +50,7 @@ Run **`./scripts/check_ui.sh`** when the change can move pixels: `apps/web/publi
 
 Look at the screenshots under the path the script prints (`/tmp/job-ui-chrome/` unless `UI_CHECK_OUT` is set). A green exit code is not a substitute for a visual miss (text sitting high, mask too faint).
 
-If the script fails, fix the UI and re-run before finishing. Also run the page suite (`./scripts/run_tests.sh tracker|…`). Mention both in the final report.
+If the script fails, fix the UI and re-run before finishing. Mention the result in the final report. A layout-only change does not need the page suite (`./scripts/run_tests.sh …`) locally; CI runs it on push.
 
 The check drives the React app (Playwright project `ui`: `apps/web/e2e/ui/tracker-chrome.spec.ts`, in-page measurements in `metrics.ts`). Every contract is a soft assertion, so one run lists every failure. If you change ids/classes the CSS or the check depends on, update the check in the same change.
 
