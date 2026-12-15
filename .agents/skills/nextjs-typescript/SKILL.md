@@ -16,7 +16,7 @@ This repo is **Next.js 15** (App Router) + **React 19** + **TypeScript 5.8**. It
 
 ## Project decisions (the model's default would differ)
 
-Only rules where this repo departs from a typical default and no tool enforces it. `pnpm lint` (root `eslint.config.mjs`) already blocks `useMemo` / `useCallback` (React Compiler is on), client imports of Prisma / `@/server`, and the package layer imports below; `tsc` enforces `strict`. If lint reports `react-hooks/*`, React Compiler is skipping that component: fix the pattern rather than disable the rule.
+Only rules where this repo departs from a typical default and no tool enforces it. `pnpm lint` (root `eslint.config.mjs`) already blocks `useMemo` / `useCallback` (React Compiler is on), client imports of Prisma / `@/server`, and the package layer imports below; `tsc` enforces `strict`. A `react-hooks/refs` finding means React Compiler skips that component; `set-state-in-effect` and `purity` are advice and do not stop compilation. Fix the pattern first; if the effect is genuinely needed, disable that one line with a reason.
 
 - Named exports. Default export only where Next.js requires it (`page.tsx`, `layout.tsx`, `route.ts`, `middleware.ts`, `next.config.ts`). No `any` without a one-line comment saying why.
 - **Relative imports in `packages/*` keep the `.js` suffix** (`./status.js` for `status.ts`; NodeNext). `apps/web` uses `@/…` without a suffix.
