@@ -14,6 +14,7 @@ import {
   discover,
   namesMatch,
   probeBoard,
+  probeKnownBoards,
   revalidateBoards,
   slugCandidates,
   trackerCompanyNames,
@@ -146,6 +147,28 @@ describe("discover + bestHits", () => {
   });
 });
 
+describe("probeKnownBoards", () => {
+  it("counts roles, keeps empty boards and the host, and reports errors as failed", async () => {
+    const fetchBoard: FetchBoard = async (entry) => {
+      if (entry.slug === "broken") throw new Error("HTTP 404");
+      return entry.slug === "empty" ? [] : [job("Berlin"), job("New York, US")];
+    };
+    const { hits, failed } = await probeKnownBoards(
+      [
+        { company: "Live", provider: "personio", slug: "live", host: "jobs.personio.com" },
+        { company: "Empty", provider: "ashby", slug: "empty" },
+        { company: "Broken", provider: "ashby", slug: "broken" },
+      ],
+      { fetchBoard },
+    );
+    expect(hits).toMatchObject([
+      { company: "Empty", openRoles: 0, germanyOrRemoteRoles: 0 },
+      { company: "Live", openRoles: 2, germanyOrRemoteRoles: 1, host: "jobs.personio.com" },
+    ]);
+    expect(failed).toEqual([{ company: "Broken", provider: "ashby", slug: "broken", openRoles: 0, error: "HTTP 404" }]);
+  });
+});
+
 describe("revalidateBoards", () => {
   it("reports empty boards as stale, errors as failed, live boards as neither", async () => {
     const fetchBoard: FetchBoard = async (entry) => {
@@ -200,7 +223,7 @@ describe("writeWatchlist", () => {
       const path = join(dir, "ats_companies.json");
       const added = await writeWatchlist(
         [
-          hit({ company: "Beta", provider: "ashby", slug: "beta" }),
+          hit({ company: "Beta", provider: "personio", slug: "beta", host: "jobs.personio.com" }),
           hit({ company: "Acme", provider: "greenhouse", slug: "acme", germanyOrRemoteRoles: 0 }),
           hit({ company: "Acme", provider: "greenhouse", slug: "acme", germanyOrRemoteRoles: 1 }),
         ],
@@ -210,9 +233,9 @@ describe("writeWatchlist", () => {
       const data = JSON.parse(await readFile(path, "utf8"));
       expect(data.companies).toEqual([
         { company: "Acme", provider: "greenhouse", slug: "acme" },
-        { company: "Beta", provider: "ashby", slug: "beta" },
+        { company: "Beta", provider: "personio", slug: "beta", host: "jobs.personio.com" },
       ]);
-      expect(await writeWatchlist([hit({ company: "Beta", provider: "ashby", slug: "beta" })], path)).toBe(0);
+      expect(await writeWatchlist([hit({ company: "Beta", provider: "personio", slug: "beta" })], path)).toBe(0);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

@@ -81,6 +81,12 @@
       "slug": "capmont"
     },
     {
+      "company": "Clera",
+      "provider": "ashby",
+      "slug": "clera",
+      "enabled": false
+    },
+    {
       "company": "ClickHouse",
       "provider": "ashby",
       "slug": "clickhouse"

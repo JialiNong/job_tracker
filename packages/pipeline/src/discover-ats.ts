@@ -43,6 +43,8 @@ export interface AtsHit {
   openRoles: number;
   germanyOrRemoteRoles: number;
   boardName: string;
+  /** Personio boards on jobs.personio.com (AtsEntry.host). */
+  host?: string;
 }
 
 export interface StaleBoard {
@@ -210,6 +212,36 @@ export async function discover(companies: string[], deps: DiscoverDeps = {}): Pr
 }
 
 /**
+ * Count the open roles of boards whose provider + slug are already known
+ * (from Tracker links, src/ats-links.ts): no slug guessing, no name check.
+ */
+export async function probeKnownBoards(
+  entries: AtsEntry[],
+  deps: DiscoverDeps = {},
+): Promise<{ hits: AtsHit[]; failed: FailedBoard[] }> {
+  const fetchBoard = deps.fetchBoard ?? defaultFetchBoard;
+  const hits: AtsHit[] = [];
+  const failed: FailedBoard[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < entries.length) {
+      const entry = entries[next++]!;
+      const base = { company: entry.company ?? entry.slug, provider: entry.provider, slug: entry.slug };
+      try {
+        const jobs = await fetchBoard(entry);
+        hits.push({ ...base, openRoles: jobs.length, germanyOrRemoteRoles: countGermanyOrRemote(jobs), boardName: "", host: entry.host });
+      } catch (err) {
+        failed.push({ ...base, openRoles: 0, error: (err as Error).message });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(C.max_workers, entries.length) }, worker));
+  const byCompany = (a: { company: string }, b: { company: string }) =>
+    a.company.toLowerCase().localeCompare(b.company.toLowerCase());
+  return { hits: hits.sort(byCompany), failed: failed.sort(byCompany) };
+}
+
+/**
  * Re-validate the watchlist: probe each entry's own provider + slug.
  * A board with zero open roles is stale — a *candidate* for removal, not
  * proven dead (several providers answer 200 + empty list for any slug).
@@ -277,7 +309,7 @@ export async function writeWatchlist(hits: AtsHit[], path: string = watchlistPat
   let added = 0;
   for (const hit of hits) {
     if (existing.has(`${hit.provider}\n${hit.slug}`) || !hit.germanyOrRemoteRoles) continue;
-    data.companies.push({ company: hit.company, provider: hit.provider, slug: hit.slug });
+    data.companies.push({ company: hit.company, provider: hit.provider, slug: hit.slug, ...(hit.host ? { host: hit.host } : {}) });
     existing.add(`${hit.provider}\n${hit.slug}`);
     added += 1;
   }

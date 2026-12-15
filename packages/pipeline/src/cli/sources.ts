@@ -11,6 +11,7 @@ import { parseArgs } from "node:util";
 import { requireEnv } from "./env.js";
 import { prisma } from "@tracker/db/client";
 import { createOpenAiClient, modelSettings } from "@tracker/matching";
+import { loadBoards } from "../ats-links.js";
 import { API_MAX_POSTING_AGE_DAYS } from "../config.js";
 import { SOURCE_LABELS, pushMatchDigest } from "../digest.js";
 import { loadMatchingDocs } from "../docs.js";
@@ -28,7 +29,7 @@ const SOURCES: Record<string, [(days: number) => Promise<SourceJob[]>, boolean]>
   arbeitnow: [(d) => fetchArbeitnow(d), true],
   arbeitsagentur: [(d) => fetchArbeitsagentur(d), false],
   adzuna: [(d) => fetchAdzuna(d), false],
-  ats: [(d) => fetchAts(d), true],
+  ats: [async (d) => fetchAts(d, console.log, await loadBoards(prisma)), true],
 };
 // Adzuna is opt-in (--sources ...,adzuna): its key is paid beyond 25 trial calls
 const DEFAULT_SOURCES = ["arbeitnow", "arbeitsagentur", "ats"];

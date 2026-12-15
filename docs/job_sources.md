@@ -12,7 +12,7 @@ There are **5 ways to get jobs**, plus 2 ways to rescue jobs the pipeline alread
 |---|-----|---------|-------------------|-------|---------------|------------------|
 | 1 | **Browser scrapers** | LinkedIn, Indeed | Your Mac, on demand (Telegram `/jobs` → `pnpm pipeline scrape`) | Mac on, debug Chrome, sometimes an Indeed captcha | `linkedin`, `indeed` | `pipeline` |
 | 2 | **Public job APIs** | Arbeitnow, Bundesagentur für Arbeit (Adzuna: opt-in, paid) | GitHub Actions, **daily 09:17 UTC** (10:17 Berlin in winter; Mac can be off), or by hand | Nothing (Adzuna: paid key) | `arbeitnow`, `arbeitsagentur`, `adzuna` | `api` |
-| 3 | **Company ATS boards** | Greenhouse, Lever, Ashby, Personio, Recruitee, Workable — for companies on the watchlist | Same daily GitHub Actions run | Watchlist `config/ats_companies.json` | `ats` (+ `ats_provider`, `ats_slug`) | `api` |
+| 3 | **Company ATS boards** | Greenhouse, Lever, Ashby, Personio, Recruitee, Workable — for companies on the watchlist or linked from a Tracker card | Same daily GitHub Actions run | Watchlist `config/ats_companies.json` + ATS links on Tracker cards | `ats` (+ `ats_provider`, `ats_slug`) | `api` |
 | 4 | **Manual Log Job** | Any job URL you paste | Tracker web UI **Log Job** | — | `linkedin` / `indeed` / `manual` | `manual` |
 | 5 | **Agent push** | Cursor and Claude daily screens (Gemini / GPT / Muse also accepted; Muse only via the HTTP endpoint) | Scheduled `POST /api/agent/jobs` on Vercel | `AGENT_API_TOKEN` | from the URL | `agent` |
 
@@ -33,7 +33,7 @@ Ways 1–3 go through the same filters and the same AI matcher. Only jobs scorin
 | Arbeitnow | Full JD, tech-focused, English-heavy, no key | Small (~100 jobs/day across all of Europe), no search; ~50% are outside Germany |
 | Bundesagentur | Most complete German job database | Mostly German-language postings (dropped by the English gate), many traditional employers |
 | Adzuna (opt-in) | Proper search API across many boards | **Paid** (25 trial calls, then £8/month); only a ~500-char teaser, so the full JD comes from following the link (best effort) |
-| Company ATS | First-hand data, full JD, new roles show up before the boards | Only covers companies you put on the watchlist |
+| Company ATS | First-hand data, full JD, new roles show up before the boards | Only covers companies on the watchlist or with an ATS link on a Tracker card |
 | Log Job | Anything you paste from a tab | Manual, one URL at a time |
 | Agent push | Roles on company pages / boards the API watchlist does not cover; a second AI opinion | Depends on what the agent searched that day; no second matcher score |
 
@@ -47,6 +47,7 @@ Code: `packages/pipeline/src/` (TypeScript port of the removed `python/src/sourc
 
 ```
 config/ats_companies.json      # ATS watchlist
+packages/pipeline/src/ats-links.ts         # boards added from Tracker links
 packages/pipeline/src/cli/discover-ats.ts  # find a company's ATS board
 ```
 
@@ -57,7 +58,7 @@ packages/pipeline/src/cli/discover-ats.ts  # find a company's ATS board
 | Arbeitnow | `GET arbeitnow.com/api/job-board-api?page=N` | pages newest-first until older than `--days` | No search on the server: every listing is filtered locally (title must look like a dev role; **job URL host must be `arbeitnow.com`** — the feed also ships `.fr` / `.ch` / `.co.uk` / `.nl` / … which are dropped as outside DE) |
 | Bundesagentur | `GET rest.arbeitsagentur.de/…/pc/v6/jobs?was=<keyword>&veroeffentlichtseit=<d>&pav=false&zeitarbeit=false` (header `X-API-Key: jobboerse-jobsuche`) then `pc/v4/jobdetails/<base64 refnr>` for the JD | `veroeffentlichtseit` only accepts 0/1/7/14/28, so the window is rounded up and also checked locally | `pav=false` drops private recruiting agencies, `zeitarbeit=false` drops temp staffing. v4 search is gone (403); v6 search has no description. The API is free and public but has no official docs (bundesAPI's community docs) |
 | Adzuna | `GET api.adzuna.com/v1/api/jobs/de/search/N?what_phrase=<keyword>&max_days_old=<d>` | `max_days_old` | Teaser only: the funnel follows `redirect_url` and extracts the page text (trafilatura). If it is still short, the job is saved as `description_incomplete` and the matcher skips it at no cost |
-| ATS | one request per watched company (see table below) | none: boards list only open roles | Every run fetches every open role. Roles already in the DB are skipped, so only new openings cost anything |
+| ATS | one request per watched company, from the file or from Tracker links (see table below) | none: boards list only open roles | Every run fetches every open role. Roles already in the DB are skipped, so only new openings cost anything |
 
 | ATS provider | Endpoint |
 |--------------|----------|
@@ -144,12 +145,28 @@ The LinkedIn / Indeed lane cannot run there (it needs your logged-in Chrome and 
 
 ## 5. Maintaining the ATS watchlist
 
-The ATS feeds have no cross-company search: you can only ask "what is open at company X". That is why there is a watchlist. You do not have to build it by hand:
+The ATS feeds have no cross-company search: you can only ask "what is open at company X". That is why there is a watchlist.
+
+### 5.1 Boards added automatically
+
+At the start of every ATS run, `src/ats-links.ts` reads the links of all Tracker cards (agent push, Log Job, scrapers; not Unmatched) and takes the provider + slug from each ATS link: `jobs.ashbyhq.com/acme/…` → `ashby` / `acme`. Boards missing from the watchlist file are fetched in the same run, and the log lists them (`ATS: 3 board(s) added from Tracker links: …`).
+
+- Nothing is stored: the list is recomputed every day. If all of a company's cards are deleted, its board is no longer fetched, unless you pin it in the file.
+- Recruiters, job boards and `MATCH_BLOCKED_COMPANIES` are left out.
+- **To stop a board, set `"enabled": false` in the file.** Deleting the entry is not enough while a Tracker card still links to that board.
+- LinkedIn / Indeed links and company career pages (`acme.com/careers?gh_jid=…`) do not name the board. Add those companies by name.
+
+### 5.2 Editing the file
+
 
 ```bash
 # Seed / refresh from companies already on your Tracker (read-only on Postgres)
 pnpm pipeline discover-ats --from-tracker --limit 250            # print hits
 pnpm pipeline discover-ats --from-tracker --limit 250 --write    # add hits with DE/remote roles
+
+# Pin the boards found in Tracker links (exact slugs, no guessing; read-only on Postgres)
+pnpm pipeline discover-ats --from-links                          # print boards the file does not list
+pnpm pipeline discover-ats --from-links --write                  # add those with DE/remote roles
 
 # Add specific companies
 pnpm pipeline discover-ats "Trade Republic" "Pitch" "Raycast" --write
@@ -158,11 +175,11 @@ pnpm pipeline discover-ats "Trade Republic" "Pitch" "Raycast" --write
 pnpm pipeline discover-ats --revalidate
 ```
 
-How discovery works: it guesses slugs from the name (`Buying Labs GmbH` → `buyinglabs`, `buying-labs`) and probes all 7 providers. A hit needs at least one open role, plus a matching company name where the provider reports one (Greenhouse, Workable, Recruitee). Several providers answer "200 OK, 0 jobs" for any slug, and short slugs collide ("scalable" is The Scalable Company, not Scalable Capital). **Review hits before `--write`.**
+How name discovery works (company names and `--from-tracker`): it guesses slugs from the name (`Buying Labs GmbH` → `buyinglabs`, `buying-labs`) and probes all 7 providers. A hit needs at least one open role, plus a matching company name where the provider reports one (Greenhouse, Workable, Recruitee). Several providers answer "200 OK, 0 jobs" for any slug, and short slugs collide ("scalable" is The Scalable Company, not Scalable Capital). **Review hits before `--write`.**
 
 `--revalidate` probes each watchlist entry's own provider + slug and reports boards with zero open roles as stale candidates. Stale means no open roles right now, not proven dead — review before removing. Fetch errors are reported separately as failed, not stale.
 
-Edit `config/ats_companies.json` by hand to remove a company or pause it:
+Edit `config/ats_companies.json` by hand to add or stop a company:
 
 ```json
 {"company": "n8n", "provider": "ashby", "slug": "n8n"}
