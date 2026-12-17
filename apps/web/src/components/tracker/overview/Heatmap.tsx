@@ -1,6 +1,7 @@
 "use client";
 /**
  * Daily activity: ~3 months of week columns and a detail panel for one day.
+ * Cell colour = applications that day (incl. reapplied), nothing else.
  * Desktop: hover shows a day, click opens that day's applications in a new
  * tab. Phone: tap shows a day, double-tap opens its applications here.
  * Cells shrink to fit the panel width (--cal-cell).
@@ -8,7 +9,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useElementSize } from "@/components/hooks/useElementSize";
 import { useMediaQuery, useTouchUi } from "@/components/hooks/useMediaQuery";
-import { type DayStats, activityLevel, activityScore, heatmapWeeks } from "@/lib/tracker/overview";
+import { type DayStats, appliedLevel, hasActivity, heatmapWeeks } from "@/lib/tracker/overview";
 
 const DOUBLE_TAP_MS = 400;
 const DOW = ["", "Mon", "", "Wed", "", "Fri", ""];
@@ -32,7 +33,7 @@ function dayHeading(day: string) {
 function defaultDay(days: DayStats[]): string {
   const today = localDay(new Date());
   if (days.some((d) => d.date === today)) return today;
-  return [...days].reverse().find((d) => activityScore(d) > 0 || d.german_filtered > 0)?.date ?? "";
+  return [...days].reverse().find(hasActivity)?.date ?? "";
 }
 
 export function Heatmap({ days, onOpenAppliedDay }: { days: DayStats[]; onOpenAppliedDay: (day: string) => void }) {
@@ -47,7 +48,7 @@ export function Heatmap({ days, onOpenAppliedDay }: { days: DayStats[]; onOpenAp
 
   const weeks = heatmapWeeks(days);
   const byDate = new Map(days.map((d) => [d.date, d]));
-  const max = Math.max(0, ...days.map(activityScore));
+  const max = Math.max(0, ...days.map((d) => d.applied));
   const selected = picked || defaultDay(days);
   const detail = byDate.get(selected);
 
@@ -91,7 +92,7 @@ export function Heatmap({ days, onOpenAppliedDay }: { days: DayStats[]; onOpenAp
           Daily activity <span>last 3 months{touch ? <span className="cal-hint-touch"> · tap a day, double-tap for applications</span> : null}</span>
         </h2>
         <div className="cal-legend">
-          Less {[0, 1, 2, 3, 4].map((l) => <span key={l} className={`swatch l${l}`} />)} More
+          Fewer applied {[0, 1, 2, 3, 4].map((l) => <span key={l} className={`swatch l${l}`} />)} More
         </div>
       </div>
       <div className="cal-body" ref={bodyRef}>
@@ -109,7 +110,7 @@ export function Heatmap({ days, onOpenAppliedDay }: { days: DayStats[]; onOpenAp
                     if (!data) return <button key={date} type="button" className="cal-cell empty" disabled tabIndex={-1} />;
                     const stats = `${date}: ${data.title_clicked} clicked, ${data.german_filtered} german, ${data.ai_matched} matched, ${data.applied} applied`;
                     const hint = data.applied ? (touch ? " · tap for details, double-tap for applications" : " · click to open that day's applications") : touch ? " · tap for details" : "";
-                    const cls = ["cal-cell", `l${activityLevel(activityScore(data), max)}`, data.applied ? "has-applied" : "", date === selected ? "selected" : ""].filter(Boolean).join(" ");
+                    const cls = ["cal-cell", `l${appliedLevel(data.applied, max)}`, data.applied ? "has-applied" : "", date === selected ? "selected" : ""].filter(Boolean).join(" ");
                     return (
                       <button
                         key={date} type="button" className={cls} data-date={date} title={stats + hint}

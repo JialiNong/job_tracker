@@ -37,12 +37,13 @@ export interface DayStats {
   agent_unmatched: number;
 }
 
-export const activityScore = (d: DayStats) => (d.title_clicked || 0) + (d.ai_matched || 0) + (d.applied || 0);
+/** Whether anything at all happened that day (picks the default day; not the colour). */
+export const hasActivity = (d: DayStats) => Boolean(d.title_clicked || d.german_filtered || d.ai_matched || d.applied);
 
-/** Colour step 0-4 by quarter of the busiest day. */
-export function activityLevel(score: number, max: number): number {
-  if (!score || max <= 0) return 0;
-  const r = score / max;
+/** Colour step 0-4: the day's applications by quarter of the day with the most. */
+export function appliedLevel(applied: number, max: number): number {
+  if (!applied || max <= 0) return 0;
+  const r = applied / max;
   return r <= 0.25 ? 1 : r <= 0.5 ? 2 : r <= 0.75 ? 3 : 4;
 }
 
