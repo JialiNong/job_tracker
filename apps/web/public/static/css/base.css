@@ -152,12 +152,8 @@ body[data-demo="1"] > .app {
   min-height: 0;
   height: auto;
 }
-body[data-demo="1"] .side {
-  /* Stay inside the flex shell under the banner (not a second 100vh) */
-  height: auto;
-  max-height: 100%;
-  align-self: stretch;
-}
+/* .side keeps its own 100vh + sticky here: at height auto it stretches to the
+   whole page, so it has nothing to stick within and scrolls with the list. */
 body[data-demo="1"] .side-logout { display: none; }
 /* Soft writes stay; scrape / Run AI / Fetch details are blocked server-side (and omitted in React) */
 body[data-demo="1"] #selectMissingBtn,
@@ -172,10 +168,6 @@ body[data-demo="1"] .demo-hide-ai { display: none !important; }
 body[data-demo="1"] .demo-only { display: list-item !important; }
 @media (max-width: 720px) {
   .demo-banner { padding: 8px 12px; font-size: 12px; }
-  body[data-demo="1"] .side {
-    height: auto;
-    max-height: none;
-  }
 }
 button, input, select, textarea { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

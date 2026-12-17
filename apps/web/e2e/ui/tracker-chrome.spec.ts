@@ -444,4 +444,28 @@ test.describe("desktop", () => {
       await um.close();
     });
   });
+
+  // The check server does not run with TRACKER_DEMO=1, so put the demo shell on the page by hand.
+  test("demo shell keeps the desktop sidebar pinned", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await waitCards(page);
+    await page.evaluate(() => {
+      document.body.dataset.demo = "1";
+      const banner = document.createElement("div");
+      banner.className = "demo-banner";
+      banner.textContent = "Public demo";
+      document.body.prepend(banner);
+      document.querySelector<HTMLElement>(".main")!.style.minHeight = "3000px";
+      window.scrollTo(0, 1200);
+    });
+    await page.waitForTimeout(200);
+    const side = await page.locator(".side").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { scrollY: window.scrollY, top: Math.round(r.top), height: Math.round(r.height) };
+    });
+    await shot(page, "desktop-demo-scrolled.png");
+    check("demo: page scrolled", side.scrollY === 1200, side);
+    check("demo: sidebar stays at the top, one screen tall", side.top === 0 && side.height === 800, side);
+  });
 });
