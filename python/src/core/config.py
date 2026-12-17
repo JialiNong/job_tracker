@@ -234,6 +234,7 @@ MATCH_BLOCKED_COMPANIES = [
     "Hyra",
     "The Ai Training Company",
     "TaskVerse",
+    "HiredBuddy",
 ]
 
 # ===== Indeed Platform Configuration =====
