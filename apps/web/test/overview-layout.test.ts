@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildSankey } from "@tracker/core";
 import {
-  activityLevel, activityScore, heatmapWeeks, layoutSankey, pctLabel, type DayStats, type SankeyData,
+  appliedLevel, hasActivity, heatmapWeeks, layoutSankey, pctLabel, type DayStats, type SankeyData,
 } from "@/lib/tracker/overview";
 
 const day = (date: string, patch: Partial<DayStats> = {}): DayStats => ({
@@ -9,16 +9,18 @@ const day = (date: string, patch: Partial<DayStats> = {}): DayStats => ({
 });
 
 describe("heatmap helpers", () => {
-  it("scores a day as clicks + matches + applications", () => {
-    expect(activityScore(day("2026-11-23", { title_clicked: 4, ai_matched: 2, applied: 1 }))).toBe(7);
+  it("counts any non-zero pipeline number as activity", () => {
+    expect(hasActivity(day("2026-11-23"))).toBe(false);
+    expect(hasActivity(day("2026-11-23", { german_filtered: 1 }))).toBe(true);
+    expect(hasActivity(day("2026-11-23", { title_clicked: 4 }))).toBe(true);
   });
 
-  it("buckets colour by quarter of the busiest day", () => {
-    expect(activityLevel(0, 8)).toBe(0);
-    expect(activityLevel(2, 8)).toBe(1);
-    expect(activityLevel(4, 8)).toBe(2);
-    expect(activityLevel(6, 8)).toBe(3);
-    expect(activityLevel(8, 8)).toBe(4);
+  it("buckets colour by quarter of the day with the most applications", () => {
+    expect(appliedLevel(0, 8)).toBe(0);
+    expect(appliedLevel(2, 8)).toBe(1);
+    expect(appliedLevel(4, 8)).toBe(2);
+    expect(appliedLevel(6, 8)).toBe(3);
+    expect(appliedLevel(8, 8)).toBe(4);
   });
 
   it("builds week columns covering the range", () => {
