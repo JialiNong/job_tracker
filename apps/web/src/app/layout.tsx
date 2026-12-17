@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { DemoAnalytics } from "@/components/DemoAnalytics";
 import { DemoBanner } from "@/components/DemoBanner";
 import { isDemoModeSafe } from "@/lib/demo";
 
@@ -26,6 +27,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body data-demo={isDemoModeSafe() ? "1" : undefined}>
         <DemoBanner />
         {children}
+        {/* VERCEL: the analytics script only exists on Vercel, not in a local demo */}
+        {isDemoModeSafe() && process.env.VERCEL ? <DemoAnalytics /> : null}
       </body>
     </html>
   );

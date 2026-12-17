@@ -17,6 +17,7 @@
     "@tracker/db": "workspace:*",
     "@tracker/matching": "workspace:*",
     "@tracker/pipeline": "workspace:*",
+    "@vercel/analytics": "2.0.1",
     "bcryptjs": "3.0.2",
     "iron-session": "8.0.4",
     "next": "15.5.29",
