@@ -176,6 +176,14 @@ APIs answer 503; Log Job link-only and status/notes/delete stay open. The
 Tracker still shows a **fixed sample** agent-push banner (marked fictional)
 so visitors can see the daily digest UI without live ingest.
 
+### Visitor statistics
+
+Vercel Web Analytics is enabled on the demo project only (**Analytics** tab:
+visitors, pages, referrers, countries). `DemoAnalytics` loads it when
+`TRACKER_DEMO=1` on Vercel; production has no tracking. To leave your own
+visits out, open the demo once with `?notrack=1` in each browser you use
+(`?notrack=0` undoes it).
+
 ### GitHub Actions (nightly reseed)
 
 Repository secrets:
