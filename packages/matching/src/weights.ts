@@ -40,7 +40,7 @@ export const MATCH_WEIGHTS = {
 };
 
 /** Aggregators never put on the Tracker (substring, case-insensitive). */
-export const MATCH_BLOCKED_COMPANIES = ["instaffo", "jobgether", "Alignerr", "Hyra", "The Ai Training Company", "TaskVerse"];
+export const MATCH_BLOCKED_COMPANIES = ["instaffo", "jobgether", "Alignerr", "Hyra", "The Ai Training Company", "TaskVerse", "HiredBuddy"];
 
 export function isBlockedMatchCompany(company: string | null | undefined): boolean {
   if (!company) return false;
