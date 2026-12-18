@@ -109,6 +109,15 @@ export function TrackerApp() {
     toast("Opened matched job");
   }, [openId, onPage, list.data, pinnedQuery.data, pinnedQuery.error, dropParam, toast]);
 
+  // A status change can move the open card out of the current filter (e.g.
+  // Other → Duplicate). Its sheet unmounts with it, so drop the open id too,
+  // or the scrim and the page scroll lock stay behind with nothing on top.
+  const cardInView = !!expandedId && (
+    !!list.data?.jobs.some((j) => j._id === expandedId)
+    || (!onPage && pinnedQuery.data?._id === expandedId)
+  );
+  if (expandedId && list.data && !cardInView) setExpandedId("");
+
   useEscapeClose(!!expandedId, closeCard);
 
   // ── Layout (remembered per browser) ───────────────────────────────────

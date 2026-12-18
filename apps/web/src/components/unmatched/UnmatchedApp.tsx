@@ -101,6 +101,13 @@ export function UnmatchedApp() {
     enabled: !!openId && !!list.data && !onPage,
     retry: false,
   });
+  // A card can leave the list while open (un-marking "Can apply" under that
+  // filter). Drop the open id with it so the scrim and scroll lock go too.
+  const cardInView = !!expandedId && (
+    !!list.data?.jobs.some((j) => j._id === expandedId)
+    || (!onPage && pinned.data?._id === expandedId)
+  );
+  if (expandedId && list.data && !cardInView) setExpandedId("");
   const openHandled = useRef(false);
   useEffect(() => {
     if (!openId || openHandled.current || !list.data) return;
