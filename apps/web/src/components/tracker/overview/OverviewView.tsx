@@ -1,7 +1,8 @@
 "use client";
-/** The Overview tab: pipeline rail, daily heatmap, flow charts, journey, locations (same order as before). */
+/** The Overview tab: pipeline rail, effective applications, daily heatmap, flow charts, journey, locations. */
 import { useOverview } from "@/lib/tracker/queries";
 import type { Stats } from "@/lib/tracker/types";
+import { EffectiveBoard } from "./EffectiveBoard";
 import { SankeyBoard, WeeklyBoard } from "./FlowBoards";
 import { Heatmap } from "./Heatmap";
 import { Journey } from "./Journey";
@@ -22,6 +23,7 @@ export function OverviewView({ open, stats, onOpenAppliedDay }: Props) {
       {open ? (
         <>
           <Rail stats={stats} />
+          <EffectiveBoard open={open} />
           <Heatmap days={daily.data?.days ?? []} onOpenAppliedDay={onOpenAppliedDay} />
           <SankeyBoard sankey={flow.data?.sankey} />
           <WeeklyBoard weekly={flow.data?.weekly} />

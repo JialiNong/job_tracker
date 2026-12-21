@@ -1,4 +1,5 @@
 /** The JSON shapes the Tracker API returns (see packages/core/src/job.ts serializeJob). */
+import type { EffectiveSummary } from "@tracker/core";
 
 export interface TimelineItem {
   step: string;
@@ -117,6 +118,9 @@ export interface StackStats {
   all: StackSummary;
   settled: StackSummary;
 }
+
+/** GET /api/stats/effective: the Effective applications board. */
+export type EffectiveStats = EffectiveSummary & { computed_at: string };
 
 /** GET /api/stats/agent-pushes: today's (Berlin) agent pushes for the Tracker banner. */
 export interface AgentPushesToday {

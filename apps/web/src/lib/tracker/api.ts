@@ -3,7 +3,10 @@
  * the server's message on a non-2xx answer, so callers only handle one path.
  */
 import type { DayStats, SankeyData, Week } from "./overview";
-import type { AgentPushesToday, CvTailoring, Job, JobPage, Stats, StackStats, TimelineItem } from "./types";
+import type { EffectiveOverride } from "@tracker/core";
+import type {
+  AgentPushesToday, CvTailoring, EffectiveStats, Job, JobPage, Stats, StackStats, TimelineItem,
+} from "./types";
 
 export interface JourneyStep { step: string; label: string; at: string; date: string }
 export interface Journey {
@@ -80,6 +83,10 @@ export const api = {
   flow: () => request<{ sankey: SankeyData; weekly: { weeks: Week[]; totals: Omit<Week, "week_start"> } }>("/api/stats/flow"),
   journey: () => request<Journey>("/api/journey"),
   stacks: (refresh = false) => request<StackStats>(`/api/stats/stacks${refresh ? "?refresh=1" : ""}`),
+  effective: () => request<EffectiveStats>("/api/stats/effective"),
+  /** Count / exclude one application by hand; null: back to what its JD says. */
+  setEffectiveOverride: (id: string, override: EffectiveOverride | null) =>
+    send<EffectiveStats>("PATCH", "/api/stats/effective", { id, override }),
 
   setStatus: (id: string, status: string) =>
     send<{ status: string }>("PATCH", `/api/jobs/${id}/status`, { status }),

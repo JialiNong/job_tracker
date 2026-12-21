@@ -15,6 +15,7 @@ import {
   type QueryClient, keepPreviousData, useMutation, useQuery, useQueryClient,
 } from "@tanstack/react-query";
 import { useToast } from "@/components/ui/Toast";
+import type { EffectiveOverride } from "@tracker/core";
 import { api } from "./api";
 import type { Job, JobPage } from "./types";
 
@@ -28,6 +29,8 @@ export const trackerKeys = {
   /** Overview charts: refetched after writes like the counts */
   overview: ["overview"] as const,
   stacks: ["stacks"] as const,
+  /** Stored once on the server; only a hand override changes it */
+  effective: ["effective"] as const,
   /** Not under "jobs": a Tracker write does not change it */
   cvTailoring: (id: string) => ["cv-tailoring", id] as const,
 };
@@ -77,6 +80,23 @@ export function useRecomputeStacks() {
   return useMutation({
     mutationFn: () => api.stacks(true),
     onSuccess: (data) => client.setQueryData(trackerKeys.stacks, data),
+  });
+}
+
+/** Effective applications board (classified once, then served from the server's copy). */
+export function useEffective(enabled: boolean) {
+  return useQuery({ queryKey: trackerKeys.effective, queryFn: api.effective, enabled, staleTime: 5 * 60_000 });
+}
+
+/** Count / exclude one application by hand; the answer is the whole board, so no refetch. */
+export function useEffectiveOverride() {
+  const client = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ id, override }: { id: string; override: EffectiveOverride | null }) =>
+      api.setEffectiveOverride(id, override),
+    onSuccess: (data) => client.setQueryData(trackerKeys.effective, data),
+    onError: (err: Error) => toast(`Could not save: ${err.message}`, "err"),
   });
 }
 
