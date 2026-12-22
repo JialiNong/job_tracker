@@ -20,7 +20,7 @@ const width = (n: number, of: number) => (of ? `${(n / of) * 100}%` : "0%");
 type Setter = (id: string, override: EffectiveOverride | null) => void;
 
 export function EffectiveBoard({ open: tabOpen }: { open: boolean }) {
-  const { data, isError } = useEffective(tabOpen);
+  const { data, isError, error } = useEffective(tabOpen);
   const override = useEffectiveOverride();
   const [expanded, setExpanded] = useState(false);
   const set: Setter = (id, value) => override.mutate({ id, override: value });
@@ -36,7 +36,7 @@ export function EffectiveBoard({ open: tabOpen }: { open: boolean }) {
           <div className="eff-total">
             <span className="eff-num" id="effNum">{data ? fmt(data.effective) : "–"}</span>
             <span className="eff-of">
-              {data ? <>of <b>{fmt(total)}</b> applications count · {pct(data.effective, total)}</> : isError ? "Could not load" : "Reading the JDs…"}
+              {data ? <>of <b>{fmt(total)}</b> applications count · {pct(data.effective, total)}</> : isError ? (error?.message || "Could not load") : "Reading the JDs…"}
             </span>
           </div>
         </div>
