@@ -4,6 +4,11 @@
  * overrides; later loads only rebuild the counts from that stored copy.
  * New applications are not added on their own: delete the cache row to
  * classify everything again (the overrides go with it).
+ *
+ * The German check needs Lingua, which is left out of the Vercel deployment
+ * (next.config.ts: its binary is over the function size limit). So the copy
+ * is built by a local run of the app against the same database; the hosted
+ * app only reads it and stores the overrides.
  */
 import {
   EFFECTIVE_OVERRIDES, buildEffectiveRows, now as clockNow, resolveAppliedAt, summarizeEffective,
@@ -15,6 +20,17 @@ import { germanContentShare } from "@tracker/matching";
 const CACHE_KEY = "effective";
 /** "Written in German": most of the JD, not a German benefits block or page chrome on an English JD */
 const GERMAN_SHARE = 0.5;
+
+export const EFFECTIVE_LOCAL_ONLY =
+  "The board is built once by the app on your computer (it needs the language model, too large for the hosted app). Open Overview there once.";
+
+/** Thrown on Vercel when no stored copy exists yet. */
+export class EffectiveNotBuiltError extends Error {
+  constructor() {
+    super(EFFECTIVE_LOCAL_ONLY);
+    this.name = "EffectiveNotBuiltError";
+  }
+}
 
 const isoSecond = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 
@@ -47,6 +63,7 @@ let creating: Promise<{ snapshot: EffectiveSnapshot; computedAt: Date }> | null 
 async function loadOrCreate(prisma: PrismaClient) {
   const row = await prisma.statsCache.findUnique({ where: { key: CACHE_KEY } });
   if (row) return { snapshot: row.data as unknown as EffectiveSnapshot, computedAt: row.computedAt };
+  if (process.env.VERCEL) throw new EffectiveNotBuiltError();
   if (creating) return creating;
   creating = (async () => {
     const snapshot = await classifyAll(prisma);
